@@ -18,3 +18,5 @@ Fontes:
 - Heliponto João XXIII (SIRK): https://ourairports.com/airports/SIRK/ e https://aisweb.decea.gov.br/?i=aerodromos&codigo=SIRK
 - Heliponto Mater Dei (SSQH): https://ourairports.com/airports/SSQH/
 - Coordenadas: OpenStreetMap (Nominatim)
+- Hospital da Polícia Militar: endereço em https://angels-initiative.com/content/hospital-da-policia-militar-de-minas-gerais ;
+  telefone de diretório não oficial (https://www.myhospitalnow.com) — confirmar com a PMMG/IPSM

@@ -257,6 +257,11 @@ const SAMPLE_DB = [
    especialidades:["Clínica"],
    heliponto:{possui:false},
    verificar:"telefone do pronto-atendimento"},
+  {id:"hpm",nome:"Hospital da Polícia Militar (HPM/PMMG)",end:"Av. do Contorno, 2787 — Santa Efigênia",
+   lat:-19.92088,lng:-43.92192,tel:"3130715200",whatsapp:"",
+   especialidades:["Clínica"],
+   heliponto:{possui:false},
+   verificar:"telefone (fonte não oficial); se tem pronto-socorro para trauma; atende policiais militares e dependentes (IPSM) — confirmar acolhimento de policial civil/cidadão"},
   {id:"materdei",nome:"Hospital Mater Dei Santo Agostinho",end:"Santo Agostinho (Av. do Contorno / R. Gonçalves Dias)",
    lat:-19.92783,lng:-43.94999,tel:"",whatsapp:"",
    especialidades:["Clínica"],
@@ -271,7 +276,7 @@ const MEM = {};
 const store = (()=>{try{const s=window.localStorage;s.setItem("rs_t","1");s.removeItem("rs_t");return s}catch(e){return {getItem:k=>MEM[k]??null,setItem:(k,v)=>MEM[k]=String(v),removeItem:k=>delete MEM[k],_mem:true}}})();
 const LS = k => {try{return JSON.parse(store.getItem("rs_"+k) || "null")}catch(e){return null}};
 const SS = (k,v) => {try{store.setItem("rs_"+k, JSON.stringify(v))}catch(e){}};
-const DB_VER="bh-2026-12";
+const DB_VER="bh-2026-12b";
 let db = (LS("dbver")===DB_VER && LS("db")) || SAMPLE_DB;
 let cfg = Object.assign({prefixo:"",cepTel:"",cepWa:"",cepMail:"",vel:50,nav:"gmaps",sangue:"",alerg:"",track:false}, LS("cfg")||{});
 let pos = null, mode = "Policial", selected = null, specOn = new Set(), heliOnly = false;
