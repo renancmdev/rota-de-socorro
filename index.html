@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#0b0f14">
+<title>Rota de Socorro — Protótipo</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#141b23; --panel2:#1c2630; --line:#2a3743;
+    --text:#eef3f7; --muted:#9fb0bf; --red:#ff3b3b; --red2:#c91f1f;
+    --amber:#ffb020; --green:#2ecc71; --blue:#3fa9ff; --chip:#22303c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{padding-bottom:84px}
+  header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  h1{font-size:18px;margin:0;letter-spacing:.3px}
+  h1 span{color:var(--red)}
+  .mode{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .mode button{border:0;background:none;color:var(--muted);font-weight:700;padding:10px 12px;font-size:14px}
+  .mode button.on{background:var(--red2);color:#fff}
+  .gps{margin-top:8px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .gps button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:600}
+  main{padding:12px 14px}
+  section{display:none} section.on{display:block}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:18px 0 8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:var(--chip);color:var(--text);border:2px solid transparent;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600;min-height:48px}
+  .chip.on{background:#3a1414;border-color:var(--red);color:#fff}
+  .chip.sm{padding:8px 10px;min-height:40px;font-size:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+  .card.sel{border-color:var(--red);box-shadow:0 0 0 2px #ff3b3b44}
+  .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .hname{font-size:17px;font-weight:800}
+  .dist{text-align:right;white-space:nowrap}
+  .dist b{font-size:20px;display:block}
+  .dist small{color:var(--muted)}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .tag{font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px 7px;color:var(--muted)}
+  .tag.heli{background:#10324a;border-color:var(--blue);color:#cfe9ff}
+  .tag.heli.off{background:#3a2a0a;border-color:var(--amber);color:#ffe2a6}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;border:0;border-radius:12px;padding:14px 10px;font-weight:800;font-size:15px;color:#fff;background:var(--panel2);min-height:52px;text-align:center}
+  .btn.red{background:var(--red2)} .btn.green{background:#178a4a} .btn.blue{background:#1b6fb3} .btn.amber{background:#a86a00}
+  .btn.full{grid-column:1/-1}
+  .btn:active,.chip:active{transform:scale(.97)}
+  details{margin-top:8px;background:var(--panel2);border-radius:10px;padding:8px 10px}
+  summary{font-weight:700;cursor:pointer}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14px;margin-top:6px}
+  .kv span:nth-child(odd){color:var(--muted)}
+  .mono{font-family:ui-monospace,Consolas,monospace}
+  .banner{background:#2a1010;border:1px solid var(--red);border-radius:12px;padding:10px 12px;font-size:14px}
+  .muted{color:var(--muted);font-size:13px}
+  textarea,input,select{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;font-family:inherit}
+  textarea{min-height:80px}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  .body{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .body .chip{padding:10px 4px;font-size:13px;text-align:center}
+  .tq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .tq b{font-size:22px;color:var(--amber)}
+  pre{white-space:pre-wrap;background:#06090c;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;max-height:320px;overflow:auto}
+  nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);background:#0e141a;border-top:1px solid var(--line);z-index:6}
+  nav button{background:none;border:0;color:var(--muted);padding:12px 4px 16px;font-weight:700;font-size:13px}
+  nav button i{display:block;font-style:normal;font-size:22px}
+  nav button.on{color:#fff;box-shadow:inset 0 3px 0 var(--red)}
+  .sosb{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important;font-weight:900!important}
+  .sos{position:fixed;right:14px;bottom:96px;z-index:7;background:var(--red);color:#fff;border:0;border-radius:50%;width:64px;height:64px;font-weight:900;font-size:13px;box-shadow:0 6px 20px #ff3b3b66}
+  .toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);background:#fff;color:#000;padding:10px 14px;border-radius:10px;font-weight:700;display:none;z-index:9}
+  .mic.on{background:var(--red)!important;animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.6}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>🚑 Rota de <span>Socorro</span></h1>
+    <div class="mode" role="group" aria-label="Tipo de vítima">
+      <button id="mPol" class="on" onclick="setMode('Policial')">POLICIAL</button>
+      <button id="mCiv" onclick="setMode('Cidadão')">CIDADÃO</button>
+    </div>
+  </div>
+  <div class="gps"><span id="gpsTxt">📍 Localização não obtida</span><span style="display:flex;gap:6px"><button onclick="locate()">GPS ↻</button><button class="sosb" onclick="sosNearest()">🚨 SOS TRAUMA</button></span></div>
+</header>
+
+<main>
+  <!-- HOSPITAIS -->
+  <section id="tabHosp" class="on">
+    <h2>Filtrar por especialidade</h2>
+    <div class="chips" id="specFilter"></div>
+    <div class="chips" style="margin-top:8px">
+      <button class="chip sm" id="fHeli" onclick="toggleHeliFilter()">🚁 Só com heliponto operacional</button>
+    </div>
+    <div id="hospList"></div>
+    <p class="muted">⚠️ Dados de hospitais neste protótipo são <b>exemplos fictícios</b>. Substitua pela base oficial em Config → Base de hospitais.</p>
+  </section>
+
+  <!-- ANAMNESE -->
+  <section id="tabAnam">
+    <div class="banner" id="destBanner">Nenhum destino selecionado — escolha na aba Hospitais (ou envie mesmo assim).</div>
+    <p class="muted">Nenhum campo é obrigatório. Marque o que conseguir e envie.</p>
+
+    <h2>Perfil</h2>
+    <div class="chips" data-g="sexo" data-single></div>
+    <div class="chips" data-g="idade" data-single style="margin-top:8px"></div>
+    <div class="chips" data-g="peso" data-single style="margin-top:8px"></div>
+    <details style="margin-top:8px"><summary>Altura (opcional)</summary><div class="chips" data-g="altura" data-single style="margin-top:8px"></div></details>
+
+    <h2>Mecanismo</h2>
+    <div class="chips" data-g="mec"></div>
+
+    <h2>Local da lesão</h2>
+    <div class="body" id="bodyGrid"></div>
+
+    <h2>Consciência (AVDI)</h2>
+    <div class="chips" data-g="avdi" data-single></div>
+
+    <h2>Respiração</h2>
+    <div class="chips" data-g="resp" data-single></div>
+    <h2>Sangramento</h2>
+    <div class="chips" data-g="sang" data-single></div>
+
+    <h2>Intervenções em cena</h2>
+    <div class="chips" data-g="interv"></div>
+    <div id="tqBox" style="display:none" class="card">
+      <div class="row"><div>⏱️ Torniquete aplicado às <b id="tqTime">--:--</b></div></div>
+      <div class="tq">
+        <button class="chip sm" onclick="tqAdj(-5)">−5 min</button>
+        <button class="chip sm" onclick="tqAdj(-10)">−10 min</button>
+        <button class="chip sm" onclick="tqAdj(-15)">−15 min</button>
+        <button class="chip sm" onclick="tqNow()">Agora</button>
+      </div>
+      <div class="chips" data-g="tqLocal" style="margin-top:8px"></div>
+      <div class="muted" id="tqElapsed"></div>
+    </div>
+
+    <h2>Dados médicos</h2>
+    <div class="chips" id="profileBtnBox"></div>
+    <label>Tipo sanguíneo</label>
+    <div class="chips" data-g="sangue" data-single></div>
+    <label>Alergias / comorbidades / medicamentos</label>
+    <input id="alerg" placeholder="Ex.: alergia a dipirona, hipertenso" oninput="render()">
+
+    <h2>Observações</h2>
+    <div style="display:flex;gap:8px">
+      <textarea id="obs" placeholder="Digite ou toque no microfone e fale" oninput="render()"></textarea>
+      <button class="btn mic" id="micBtn" style="min-width:64px" onclick="toggleMic()">🎤</button>
+    </div>
+
+    <h2>Mensagem gerada</h2>
+    <pre id="msgPreview"></pre>
+    <div class="btns">
+      <button class="btn green" onclick="sendWA('cepolc')">WhatsApp CEPOLC</button>
+      <button class="btn green" onclick="sendWA('hosp')">WhatsApp Hospital</button>
+      <button class="btn blue" onclick="sendMail()">E-mail</button>
+      <button class="btn" onclick="copyMsg()">Copiar texto</button>
+      <button class="btn amber" onclick="shareMsg()">Compartilhar…</button>
+      <button class="btn" onclick="resetAnam()">Nova ficha</button>
+    </div>
+  </section>
+
+  <!-- CONFIG -->
+  <section id="tabCfg">
+    <h2>Equipe</h2>
+    <label>Prefixo da viatura / equipe</label>
+    <input id="cfgPrefixo" placeholder="Ex.: VTR 1234">
+    <h2>CEPOLC</h2>
+    <label>Telefone (ligação)</label>
+    <input id="cfgCepTel" inputmode="tel" placeholder="Ex.: 3199999999">
+    <label>WhatsApp (com DDI, só números)</label>
+    <input id="cfgCepWa" inputmode="tel" placeholder="Ex.: 553199999999">
+    <label>E-mail</label>
+    <input id="cfgCepMail" inputmode="email" placeholder="central@exemplo.gov.br">
+    <h2>Cálculo de ETA</h2>
+    <label>Velocidade média estimada em deslocamento (km/h)</label>
+    <input id="cfgVel" inputmode="numeric" placeholder="50">
+    <label>Navegador padrão</label>
+    <select id="cfgNav"><option value="gmaps">Google Maps</option><option value="waze">Waze</option></select>
+
+    <h2>Perfil de saúde do policial (1 toque)</h2>
+    <p class="muted">Fica só neste aparelho. Nunca entra na mensagem sem você tocar em “Usar meu perfil”.</p>
+    <label>Tipo sanguíneo</label>
+    <select id="cfgSangue"><option value="">—</option><option>A+</option><option>A−</option><option>B+</option><option>B−</option><option>AB+</option><option>AB−</option><option>O+</option><option>O−</option></select>
+    <label>Alergias / comorbidades</label>
+    <input id="cfgAlerg" placeholder="Ex.: sem alergias conhecidas">
+
+    <h2>Privacidade</h2>
+    <label><input type="checkbox" id="cfgTrack" style="width:auto"> Incluir link de localização atual na mensagem</label>
+
+    <div class="btns">
+      <button class="btn red full" onclick="saveCfg()">Salvar configurações</button>
+    </div>
+
+    <h2>Base de hospitais (JSON)</h2>
+    <p class="muted">Cole aqui a base oficial (nome, lat, lng, tel, whatsapp, especialidades, heliponto). Formato igual ao exportado.</p>
+    <textarea id="dbJson" style="min-height:160px;font-family:ui-monospace,Consolas,monospace;font-size:12px"></textarea>
+    <div class="btns">
+      <button class="btn" onclick="exportDb()">Mostrar base atual</button>
+      <button class="btn blue" onclick="importDb()">Importar base</button>
+      <button class="btn full" onclick="wipe()">🧹 Apagar todos os dados do app</button>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<nav>
+  <button class="on" data-t="tabHosp" onclick="tab(this)"><i>🏥</i>Hospitais</button>
+  <button data-t="tabAnam" onclick="tab(this)"><i>📋</i>Anamnese</button>
+  <button data-t="tabCfg" onclick="tab(this)"><i>⚙️</i>Config</button>
+</nav>
+
+<script>
+/* ---------- Dados de EXEMPLO (fictícios) ---------- */
+const SAMPLE_DB = [
+  {id:"h1",nome:"Hospital Exemplo Central (Trauma)",lat:-19.9245,lng:-43.9352,tel:"0000000001",whatsapp:"",
+   especialidades:["Trauma/Politrauma","Neurocirurgia","Vascular","Queimados","Ortopedia"],
+   heliponto:{possui:true,status:"Operacional",noturno:true,pesoMaxKg:4500,obs:"Balizamento ativo"}},
+  {id:"h2",nome:"Hospital Exemplo Norte",lat:-19.8530,lng:-43.9480,tel:"0000000002",whatsapp:"",
+   especialidades:["Trauma/Politrauma","Ortopedia","Clínica"],
+   heliponto:{possui:true,status:"Operacional",noturno:false,pesoMaxKg:3000,obs:"Somente diurno (VFR)"}},
+  {id:"h3",nome:"UPA Exemplo Leste",lat:-19.9100,lng:-43.8950,tel:"0000000003",whatsapp:"",
+   especialidades:["Clínica","Pediatria"],heliponto:{possui:false}},
+  {id:"h4",nome:"Hospital Infantil Exemplo",lat:-19.9330,lng:-43.9280,tel:"0000000004",whatsapp:"",
+   especialidades:["Pediatria","Trauma/Politrauma","Queimados"],
+   heliponto:{possui:true,status:"Interditado",noturno:false,pesoMaxKg:2500,obs:"Em manutenção"}},
+  {id:"h5",nome:"Hospital Exemplo Sul (Cardio/Vascular)",lat:-19.9800,lng:-43.9500,tel:"0000000005",whatsapp:"",
+   especialidades:["Vascular","Cardiologia","Trauma/Politrauma"],heliponto:{possui:false}}
+];
+const SPECS = ["Trauma/Politrauma","Neurocirurgia","Vascular","Queimados","Pediatria","Ortopedia","Cardiologia","Clínica"];
+
+/* ---------- Estado ---------- */
+/* Armazenamento resiliente: se o aparelho bloquear localStorage, o app segue funcionando em memória */
+const MEM = {};
+const store = (()=>{try{const s=window.localStorage;s.setItem("rs_t","1");s.removeItem("rs_t");return s}catch(e){return {getItem:k=>MEM[k]??null,setItem:(k,v)=>MEM[k]=String(v),removeItem:k=>delete MEM[k],_mem:true}}})();
+const LS = k => {try{return JSON.parse(store.getItem("rs_"+k) || "null")}catch(e){return null}};
+const SS = (k,v) => {try{store.setItem("rs_"+k, JSON.stringify(v))}catch(e){}};
+let db = LS("db") || SAMPLE_DB;
+let cfg = Object.assign({prefixo:"",cepTel:"",cepWa:"",cepMail:"",vel:50,nav:"gmaps",sangue:"",alerg:"",track:false}, LS("cfg")||{});
+let pos = null, mode = "Policial", selected = null, specOn = new Set(), heliOnly = false;
+let A = {}; // seleções da anamnese
+let tqDate = null;
+
+/* ---------- Util ---------- */
+const $ = id => document.getElementById(id);
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2200)}
+function km(a,b,c,d){const R=6371,r=x=>x*Math.PI/180;const dl=r(c-a),dn=r(d-b);const h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function road(h){ if(!pos) return null; return km(pos.lat,pos.lng,h.lat,h.lng)*1.35 } // fator de tortuosidade viária
+function eta(h){ const d=road(h); if(d==null) return null; return Math.max(1,Math.round(d/(Number(cfg.vel)||50)*60)) }
+function dms(v,isLat){const s=v<0?(isLat?"S":"W"):(isLat?"N":"E");v=Math.abs(v);const d=Math.floor(v),m=Math.floor((v-d)*60),sec=((v-d-m/60)*3600).toFixed(1);return `${d}°${String(m).padStart(2,"0")}'${sec.padStart(4,"0")}" ${s}`}
+function hhmm(d){return d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
+function digits(s){return (s||"").replace(/\D/g,"")}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+/* ---------- Navegação ---------- */
+function tab(b){document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===b.dataset.t));window.scrollTo(0,0);if(b.dataset.t==="tabAnam")render()}
+function goTab(id){tab(document.querySelector(`nav button[data-t="${id}"]`))}
+function setMode(m){mode=m;$("mPol").classList.toggle("on",m==="Policial");$("mCiv").classList.toggle("on",m!=="Policial");renderProfileBtn();render()}
+
+/* ---------- GPS ---------- */
+function locate(){
+  if(!navigator.geolocation){$("gpsTxt").textContent="📍 GPS indisponível";return}
+  $("gpsTxt").textContent="📍 Obtendo localização…";
+  navigator.geolocation.getCurrentPosition(p=>{
+    pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};
+    $("gpsTxt").textContent=`📍 GPS ok (±${Math.round(pos.acc)} m) • ${hhmm(new Date())}`;
+    renderHosp();render();
+  },err=>{
+    $("gpsTxt").textContent="📍 Sem GPS — usando ponto de demonstração";
+    pos={lat:-19.9191,lng:-43.9386,acc:0,demo:true};renderHosp();render();
+  },{enableHighAccuracy:true,timeout:10000,maximumAge:30000});
+}
+
+/* ---------- Hospitais ---------- */
+function navUrl(h,which){
+  if(which==="waze") return `https://waze.com/ul?ll=${h.lat},${h.lng}&navigate=yes`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}&travelmode=driving`;
+}
+function filtered(){
+  return db.filter(h=>[...specOn].every(s=>h.especialidades.includes(s)))
+           .filter(h=>!heliOnly||(h.heliponto&&h.heliponto.possui&&h.heliponto.status==="Operacional"))
+           .sort((a,b)=>(road(a)??0)-(road(b)??0));
+}
+function renderSpecFilter(){
+  $("specFilter").innerHTML=SPECS.map(s=>`<button class="chip sm ${specOn.has(s)?"on":""}" onclick="toggleSpec('${s}')">${s}</button>`).join("");
+}
+function toggleSpec(s){specOn.has(s)?specOn.delete(s):specOn.add(s);renderSpecFilter();renderHosp()}
+function toggleHeliFilter(){heliOnly=!heliOnly;$("fHeli").classList.toggle("on",heliOnly);renderHosp()}
+function renderHosp(){
+  const list=filtered();
+  if(!list.length){$("hospList").innerHTML=`<div class="card">Nenhum hospital atende todos os filtros. Remova algum filtro.</div>`;return}
+  $("hospList").innerHTML=list.map(h=>{
+    const d=road(h),e=eta(h),hp=h.heliponto||{};
+    const heliTag=hp.possui?`<span class="tag heli ${hp.status!=="Operacional"?"off":""}">🚁 Heliponto ${hp.status}${hp.noturno?" • noturno":" • só diurno"}</span>`:"";
+    const heliDet=hp.possui?`<details><summary>🚁 Ficha do heliponto</summary><div class="kv">
+      <span>Status</span><span>${esc(hp.status)}</span>
+      <span>Coordenadas</span><span class="mono">${dms(h.lat,true)}<br>${dms(h.lng,false)}</span>
+      <span>Decimal</span><span class="mono">${h.lat.toFixed(5)}, ${h.lng.toFixed(5)}</span>
+      <span>Operação</span><span>${hp.noturno?"Diurna e noturna (balizado)":"Somente diurna (VFR)"}</span>
+      <span>Peso máx.</span><span>${hp.pesoMaxKg?hp.pesoMaxKg+" kg":"—"}</span>
+      <span>Obs.</span><span>${esc(hp.obs||"—")}</span></div></details>`:"";
+    return `<div class="card ${selected&&selected.id===h.id?"sel":""}">
+      <div class="row"><div class="hname">${esc(h.nome)}</div>
+        <div class="dist"><b>${e!=null?"~"+e+" min":"—"}</b><small>${d!=null?d.toFixed(1)+" km":"sem GPS"}</small></div></div>
+      <div class="tags">${h.especialidades.map(s=>`<span class="tag">${esc(s)}</span>`).join("")}${heliTag}</div>
+      ${heliDet}
+      <div class="btns">
+        <a class="btn red" href="${navUrl(h,"gmaps")}" target="_blank" rel="noopener" onclick="pick('${h.id}')">🗺️ Google Maps</a>
+        <a class="btn blue" href="${navUrl(h,"waze")}" target="_blank" rel="noopener" onclick="pick('${h.id}')">🚗 Waze</a>
+        <a class="btn green" href="tel:${digits(h.tel)}">📞 Hospital</a>
+        <a class="btn green" href="tel:${digits(cfg.cepTel)}" onclick="return needCep()">📞 CEPOLC</a>
+        <button class="btn amber full" onclick="pick('${h.id}');goTab('tabAnam')">📋 Selecionar destino e enviar pré-aviso</button>
+      </div></div>`;
+  }).join("");
+}
+function pick(id){selected=db.find(h=>h.id===id);renderHosp();render()}
+function needCep(){if(!digits(cfg.cepTel)){toast("Cadastre o telefone da CEPOLC em Config");return false}return true}
+function sosNearest(){
+  if(!pos){toast("Obtendo GPS…");locate();return}
+  const t=db.filter(h=>h.especialidades.includes("Trauma/Politrauma")).sort((a,b)=>road(a)-road(b))[0];
+  if(!t){toast("Nenhum hospital de trauma na base");return}
+  pick(t.id);window.open(navUrl(t,cfg.nav),"_blank");goTab("tabAnam");
+}
+
+/* ---------- Anamnese ---------- */
+const G = {
+  sexo:["Masculino","Feminino"],
+  idade:["Criança","Adulto","Idoso"],
+  peso:["<60 kg","60–80 kg","80–100 kg",">100 kg"],
+  altura:["<1,60 m","1,60–1,75 m","1,75–1,90 m",">1,90 m"],
+  mec:["PAF (arma de fogo)","Arma branca","Colisão/Atropelamento","Queda","Queimadura","Explosão","Agressão","Clínico/Mal súbito"],
+  avdi:["Alerta","Responde à voz","Responde à dor","Inconsciente"],
+  resp:["Normal","Com dificuldade","Parada respiratória"],
+  sang:["Sem sangramento","Controlado","Intenso/Ativo"],
+  interv:["Torniquete","Selo de tórax","Curativo compressivo","Agente hemostático","Cânula/via aérea","RCP","Imobilização"],
+  tqLocal:["Braço Dir.","Braço Esq.","Perna Dir.","Perna Esq."],
+  sangue:["A+","A−","B+","B−","AB+","AB−","O+","O−","Não informado"]
+};
+const BODY=["Cabeça","Face","Pescoço","Tórax Dir.","Tórax Esq.","Costas","Abdome","Pelve","Glúteo","Braço Dir.","Braço Esq.","Mão","Perna Dir.","Perna Esq.","Pé"];
+function buildChips(){
+  document.querySelectorAll("[data-g]").forEach(box=>{
+    const g=box.dataset.g;A[g]=A[g]||[];
+    box.innerHTML=G[g].map(v=>`<button class="chip ${A[g].includes(v)?"on":""}" onclick="chip('${g}',this)" data-v="${v}">${v}</button>`).join("");
+  });
+  A.local=A.local||[];
+  $("bodyGrid").innerHTML=BODY.map(v=>`<button class="chip ${A.local.includes(v)?"on":""}" onclick="chip('local',this)" data-v="${v}">${v}</button>`).join("");
+}
+function chip(g,el){
+  const v=el.dataset.v,single=el.parentElement.hasAttribute("data-single");
+  A[g]=A[g]||[];
+  if(A[g].includes(v)) A[g]=A[g].filter(x=>x!==v); else A[g]=single?[v]:[...A[g],v];
+  el.parentElement.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",A[g].includes(c.dataset.v)));
+  if(g==="interv"&&v==="Torniquete"){ if(A.interv.includes("Torniquete")){tqNow();$("tqBox").style.display="block"} else {tqDate=null;$("tqBox").style.display="none"} }
+  if(navigator.vibrate) navigator.vibrate(15);
+  render();
+}
+function tqNow(){tqDate=new Date();render()}
+function tqAdj(m){tqDate=new Date((tqDate||new Date()).getTime()+m*60000);render()}
+function renderProfileBtn(){
+  $("profileBtnBox").innerHTML=(mode==="Policial"&&(cfg.sangue||cfg.alerg))?`<button class="chip sm" onclick="useProfile()">👤 Usar meu perfil de saúde (${esc(cfg.sangue||"—")})</button>`:"";
+}
+function useProfile(){if(cfg.sangue)A.sangue=[cfg.sangue];$("alerg").value=cfg.alerg||"";buildChips();render();toast("Perfil aplicado")}
+
+function buildMsg(){
+  const L=[],j=a=>(a||[]).join(", ");
+  L.push(`🚨 ALERTA DE DESLOCAMENTO COM VÍTIMA 🚨`);
+  if(selected){const e=eta(selected);L.push(`📍 Destino: ${selected.nome}`);L.push(`⏱️ Chegada estimada: ~${e??"?"} min (às ${e?hhmm(new Date(Date.now()+e*60000)):"?"})`)}
+  else L.push(`📍 Destino: a definir`);
+  L.push(`🚓 Equipe: ${cfg.prefixo||"[prefixo]"} | Vítima: ${mode}`);
+  L.push(`🕒 Enviado às ${hhmm(new Date())}`);
+  L.push("");L.push("📋 TRIAGEM RÁPIDA:");
+  const perfil=[j(A.sexo),j(A.idade),A.peso&&A.peso.length?"Peso est. "+j(A.peso):"",A.altura&&A.altura.length?"Alt. "+j(A.altura):""].filter(Boolean).join(" | ");
+  if(perfil) L.push(`• Perfil: ${perfil}`);
+  if(A.mec&&A.mec.length) L.push(`• Mecanismo: ${j(A.mec)}`);
+  if(A.local&&A.local.length) L.push(`• Lesões: ${j(A.local)}`);
+  if(A.avdi&&A.avdi.length) L.push(`• Consciência (AVDI): ${j(A.avdi)}`);
+  const rs=[A.resp&&A.resp.length?"Respiração: "+j(A.resp):"",A.sang&&A.sang.length?"Sangramento: "+j(A.sang):""].filter(Boolean).join(" | ");
+  if(rs) L.push(`• ${rs}`);
+  if(A.interv&&A.interv.length){
+    L.push("");L.push("🩹 INTERVENÇÕES EM CENA:");
+    A.interv.forEach(i=>{
+      if(i==="Torniquete"&&tqDate){const min=Math.round((Date.now()-tqDate)/60000);L.push(`• Torniquete${A.tqLocal&&A.tqLocal.length?" ("+j(A.tqLocal)+")":""} às ${hhmm(tqDate)} (há ${min} min)`)}
+      else L.push(`• ${i}`);
+    });
+  }
+  const med=[A.sangue&&A.sangue.length?"Tipo "+j(A.sangue):"",$("alerg").value.trim()].filter(Boolean).join(" | ");
+  if(med){L.push("");L.push(`📌 Saúde: ${med}`)}
+  const o=$("obs").value.trim(); if(o){L.push(`📝 Obs.: ${o}`)}
+  if(cfg.track&&pos&&!pos.demo){L.push("");L.push(`🔗 Posição no envio: https://maps.google.com/?q=${pos.lat.toFixed(5)},${pos.lng.toFixed(5)}`)}
+  if(mode==="Policial"){L.push("");L.push("🔒 Identidade da vítima omitida por segurança.")}
+  return L.join("\n");
+}
+function render(){
+  if(!$("msgPreview")) return;
+  if(selected){const e=eta(selected);$("destBanner").innerHTML=`🏥 <b>${esc(selected.nome)}</b> — ~${e??"?"} min • 📞 <a style="color:#fff" href="tel:${digits(selected.tel)}">ligar hospital</a>`}
+  if(tqDate){$("tqTime").textContent=hhmm(tqDate);$("tqElapsed").textContent=`Tempo de isquemia: ${Math.round((Date.now()-tqDate)/60000)} min`}
+  $("msgPreview").textContent=buildMsg();
+}
+function sendWA(who){
+  const n=who==="cepolc"?digits(cfg.cepWa):digits(selected&&selected.whatsapp);
+  const url=(n?`https://wa.me/${n}`:`https://wa.me/`)+`?text=${encodeURIComponent(buildMsg())}`;
+  if(!n) toast(who==="cepolc"?"WhatsApp da CEPOLC não cadastrado — escolha o contato":"Hospital sem WhatsApp — escolha o contato");
+  log("whatsapp-"+who);window.open(url,"_blank");
+}
+function sendMail(){
+  const to=[cfg.cepMail,selected&&selected.email].filter(Boolean).join(",");
+  log("email");location.href=`mailto:${to}?subject=${encodeURIComponent("ALERTA: deslocamento com vítima "+(cfg.prefixo||""))}&body=${encodeURIComponent(buildMsg())}`;
+}
+async function copyMsg(){try{await navigator.clipboard.writeText(buildMsg());toast("Copiado")}catch{toast("Não foi possível copiar")}}
+async function shareMsg(){if(navigator.share){try{await navigator.share({text:buildMsg()});log("share")}catch{}}else copyMsg()}
+function resetAnam(){if(!confirm("Limpar a ficha atual?"))return;A={};tqDate=null;$("obs").value="";$("alerg").value="";$("tqBox").style.display="none";buildChips();render()}
+
+/* ---------- Voz ---------- */
+let rec=null;
+function toggleMic(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast("Ditado por voz não suportado neste navegador");return}
+  if(rec){rec.stop();return}
+  rec=new SR();rec.lang="pt-BR";rec.interimResults=false;rec.continuous=true;
+  rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++) if(e.results[i].isFinal){const t=$("obs");t.value=(t.value+" "+e.results[i][0].transcript).trim();render()}};
+  rec.onend=()=>{rec=null;$("micBtn").classList.remove("on")};
+  rec.start();$("micBtn").classList.add("on");toast("Fale agora…");
+}
+
+/* ---------- Auditoria local (somente metadados, sem dados clínicos) ---------- */
+function log(acao){const l=LS("log")||[];l.push({t:new Date().toISOString(),acao,dest:selected?selected.id:null,modo:mode});SS("log",l.slice(-200))}
+
+/* ---------- Config ---------- */
+const CF={prefixo:"cfgPrefixo",cepTel:"cfgCepTel",cepWa:"cfgCepWa",cepMail:"cfgCepMail",vel:"cfgVel",nav:"cfgNav",sangue:"cfgSangue",alerg:"cfgAlerg"};
+function loadCfg(){for(const k in CF)$(CF[k]).value=cfg[k]||"";$("cfgTrack").checked=!!cfg.track}
+function saveCfg(){for(const k in CF)cfg[k]=$(CF[k]).value.trim();cfg.track=$("cfgTrack").checked;SS("cfg",cfg);renderProfileBtn();renderHosp();render();toast("Configurações salvas")}
+function exportDb(){$("dbJson").value=JSON.stringify(db,null,2)}
+function importDb(){
+  try{const d=JSON.parse($("dbJson").value);if(!Array.isArray(d))throw 0;
+    d.forEach((h,i)=>{if(typeof h.lat!=="number"||typeof h.lng!=="number"||!h.nome)throw 0;h.id=h.id||"h"+i;h.especialidades=h.especialidades||[];h.heliponto=h.heliponto||{possui:false}});
+    db=d;SS("db",db);renderHosp();toast(`Base importada: ${d.length} unidades`)}catch{toast("JSON inválido")}
+}
+function wipe(){if(!confirm("Apagar configurações, perfil, base e registros deste aparelho?"))return;["db","cfg","log"].forEach(k=>store.removeItem("rs_"+k));location.reload()}
+
+/* ---------- Init ---------- */
+renderSpecFilter();buildChips();loadCfg();renderProfileBtn();renderHosp();render();locate();
+setInterval(render,30000);
+</script>
+</body>
+</html>
