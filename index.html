@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#0b0f14">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Rota de Socorro — Protótipo</title>
 <style>
   :root{
@@ -68,6 +72,17 @@
   .sosb{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important;font-weight:900!important}
   .sos{position:fixed;right:14px;bottom:96px;z-index:7;background:var(--red);color:#fff;border:0;border-radius:50%;width:64px;height:64px;font-weight:900;font-size:13px;box-shadow:0 6px 20px #ff3b3b66}
   .toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);background:#fff;color:#000;padding:10px 14px;border-radius:10px;font-weight:700;display:none;z-index:9}
+  .alert{margin-top:8px;border-radius:12px;padding:10px 12px;font-weight:800;font-size:14px}
+  .alert.red{background:#c91f1f;color:#fff;animation:pulse 1.2s infinite}
+  .alert.amber{background:#a86a00;color:#fff}
+  .alert:empty{display:none}
+  #tqBar{cursor:pointer}
+  .tag.closed{background:#3a1010;border-color:var(--red);color:#ffd0d0;font-weight:700}
+  .tag.full{background:#3a2a0a;border-color:var(--amber);color:#ffe2a6;font-weight:700}
+  .stbtn{background:none;border:1px dashed var(--line);color:var(--muted);border-radius:8px;padding:3px 8px;font-size:12px}
+  .overlay{position:fixed;inset:0;background:#000c;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
+  .overlay .card{width:100%;max-width:340px}
+  .loglist{font-size:12px;font-family:ui-monospace,Consolas,monospace;max-height:220px;overflow:auto;background:#06090c;border:1px solid var(--line);border-radius:10px;padding:8px;white-space:pre-wrap}
   .mic.on{background:var(--red)!important;animation:pulse 1s infinite}
   @keyframes pulse{50%{opacity:.6}}
 </style>
@@ -82,6 +97,8 @@
     </div>
   </div>
   <div class="gps"><span id="gpsTxt">📍 Localização não obtida</span><span style="display:flex;gap:6px"><button onclick="locate()">GPS ↻</button><button class="sosb" onclick="sosNearest()">🚨 SOS TRAUMA</button></span></div>
+  <div class="alert" id="gpsAlert"></div>
+  <div class="alert" id="tqBar" onclick="goTab('tabAnam')"></div>
 </header>
 
 <main>
@@ -148,6 +165,15 @@
       <button class="btn mic" id="micBtn" style="min-width:64px" onclick="toggleMic()">🎤</button>
     </div>
 
+    <div id="airBox" style="display:none">
+      <h2>🚁 Apoio aéreo</h2>
+      <p class="muted">Ficha do heliponto de destino + posição da equipe (embarque) + quadro resumido, no padrão de coordenadas de aviação.</p>
+      <div class="btns">
+        <button class="btn blue" onclick="sendAir()">🚁 Enviar à aeronave</button>
+        <button class="btn" onclick="copyAir()">Copiar p/ rádio</button>
+      </div>
+    </div>
+
     <h2>Mensagem gerada</h2>
     <pre id="msgPreview"></pre>
     <div class="btns">
@@ -178,6 +204,13 @@
     <label>Navegador padrão</label>
     <select id="cfgNav"><option value="gmaps">Google Maps</option><option value="waze">Waze</option></select>
 
+    <label><input type="checkbox" id="cfgOsrm" style="width:auto"> Calcular tempo pelas ruas (serviço público OSRM)</label>
+    <p class="muted">Mais preciso que a linha reta, mas não considera trânsito e <b>envia sua posição a um servidor externo</b> (router.project-osrm.org). Desligado, o cálculo fica só no aparelho.</p>
+
+    <h2>Apoio aéreo</h2>
+    <label>WhatsApp da tripulação/base aérea (com DDI, opcional)</label>
+    <input id="cfgAirWa" inputmode="tel" placeholder="Em branco = escolher o contato na hora">
+
     <h2>Perfil de saúde do policial (1 toque)</h2>
     <p class="muted">Fica só neste aparelho. Nunca entra na mensagem sem você tocar em “Usar meu perfil”.</p>
     <label>Tipo sanguíneo</label>
@@ -192,6 +225,24 @@
       <button class="btn red full" onclick="saveCfg()">Salvar configurações</button>
     </div>
 
+    <h2>Segurança</h2>
+    <p class="muted" id="pinState"></p>
+    <label>PIN para abrir Config (4 a 8 números)</label>
+    <input id="pinNew" type="password" inputmode="numeric" autocomplete="off" placeholder="••••">
+    <div class="btns">
+      <button class="btn" onclick="setPin()">Definir PIN</button>
+      <button class="btn" onclick="clearPin()">Remover PIN</button>
+    </div>
+    <p class="muted">O PIN protege só esta tela (contatos, perfil de saúde e registros). Hospitais, rotas e anamnese continuam abertos para não atrasar o socorro.</p>
+
+    <h2>Registro de uso</h2>
+    <p class="muted">Só metadados: hora, ação, destino e tipo de vítima. Nenhum dado clínico.</p>
+    <div class="loglist" id="logList"></div>
+    <div class="btns">
+      <button class="btn" onclick="copyLog()">Copiar registro</button>
+      <button class="btn" onclick="clearLog()">Limpar registro</button>
+    </div>
+
     <h2>Base de hospitais (JSON)</h2>
     <p class="muted">Cole aqui a base oficial (nome, lat, lng, tel, whatsapp, especialidades, heliponto). Formato igual ao exportado.</p>
     <textarea id="dbJson" style="min-height:160px;font-family:ui-monospace,Consolas,monospace;font-size:12px"></textarea>
@@ -204,6 +255,17 @@
 </main>
 
 <div class="toast" id="toast"></div>
+<div class="overlay" id="pinBox" style="display:none">
+  <div class="card">
+    <div class="hname">🔒 Config protegida</div>
+    <label>Digite o PIN</label>
+    <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter')unlock()">
+    <div class="btns">
+      <button class="btn" onclick="$('pinBox').style.display='none'">Cancelar</button>
+      <button class="btn red" onclick="unlock()">Abrir</button>
+    </div>
+  </div>
+</div>
 
 <nav>
   <button class="on" data-t="tabHosp" onclick="tab(this)"><i>🏥</i>Hospitais</button>
@@ -220,8 +282,8 @@ const SAMPLE_DB = [
   {id:"jxxiii",nome:"Hospital João XXIII (FHEMIG) — Pronto-Socorro",end:"Av. Prof. Alfredo Balena, 400 — Santa Efigênia",
    lat:-19.92568,lng:-43.93093,tel:"3132399228",whatsapp:"",
    especialidades:["Trauma/Politrauma","Neurocirurgia","Vascular","Queimados","Ortopedia"],
-   heliponto:{possui:true,status:"Operacional",lat:-19.925768,lng:-43.931354,codigo:"SIRK / MG0233",elevacao:"859 m",noturno:null,pesoMaxKg:null,obs:"Usado por SAMU, Bombeiros e Polícia Civil"},
-   verificar:"telefone da Sala Vermelha/regulação; operação noturna e peso máx. do heliponto (ver AISWEB/DECEA SIRK)"},
+   heliponto:{possui:true,status:"A confirmar",lat:-19.925768,lng:-43.931354,codigo:"SIRK / MG0233",elevacao:"859 m",noturno:null,pesoMaxKg:null,obs:"Usado por SAMU, Bombeiros e Polícia Civil (Agência Minas). Código SIRK não encontrado no AISWEB em 13/12/2026 — confirmar cadastro atual"},
+   verificar:"telefone da Sala Vermelha/regulação; cadastro atual do heliponto, operação noturna e peso máx."},
   {id:"risoleta",nome:"Hospital Risoleta Tolentino Neves",end:"Rua das Gabirobas, 01 — Vila Clóris (Venda Nova)",
    lat:-19.81750,lng:-43.94844,tel:"3134593200",whatsapp:"",
    especialidades:["Trauma/Politrauma","Ortopedia","Clínica"],
@@ -265,8 +327,9 @@ const SAMPLE_DB = [
   {id:"materdei",nome:"Hospital Mater Dei Santo Agostinho",end:"Santo Agostinho (Av. do Contorno / R. Gonçalves Dias)",
    lat:-19.92783,lng:-43.94999,tel:"",whatsapp:"",
    especialidades:["Clínica"],
-   heliponto:{possui:true,status:"A confirmar",lat:-19.927221,lng:-43.948891,codigo:"SSQH / MG0271",elevacao:"931 m",noturno:null,pesoMaxKg:null,obs:"Heliponto privado registrado na ANAC"},
-   verificar:"rede privada; telefone; autorização de pouso para aeronave policial; especialidades"}
+   heliponto:{possui:true,status:"Registrado (privado)",lat:-19.927778,lng:-43.949722,codigo:"SSQH / MG0271",elevacao:"932 m",noturno:true,pesoMaxKg:5000,dim:"21 × 21 m, concreto",tel:"3133399180",noturnoTxt:"sob solicitação, 30 min antes",
+     obs:"AISWEB: uso privado, VFR. Balizamento noturno sob solicitação com 30 min de antecedência pelo telefone abaixo. Operação sujeita a autorização do APP Belo Horizonte"},
+   verificar:"rede privada; telefone do hospital; autorização de pouso para aeronave policial; especialidades"}
 ];
 const SPECS = ["Trauma/Politrauma","Neurocirurgia","Vascular","Queimados","Pediatria","Ortopedia","Cardiologia","Clínica"];
 
@@ -276,46 +339,82 @@ const MEM = {};
 const store = (()=>{try{const s=window.localStorage;s.setItem("rs_t","1");s.removeItem("rs_t");return s}catch(e){return {getItem:k=>MEM[k]??null,setItem:(k,v)=>MEM[k]=String(v),removeItem:k=>delete MEM[k],_mem:true}}})();
 const LS = k => {try{return JSON.parse(store.getItem("rs_"+k) || "null")}catch(e){return null}};
 const SS = (k,v) => {try{store.setItem("rs_"+k, JSON.stringify(v))}catch(e){}};
-const DB_VER="bh-2026-12d";
+const DB_VER="bh-2026-12e";
 let db = (LS("dbver")===DB_VER && LS("db")) || SAMPLE_DB;
-let cfg = Object.assign({prefixo:"",cepTel:"",cepWa:"",cepMail:"",vel:50,nav:"gmaps",sangue:"",alerg:"",track:false}, LS("cfg")||{});
+let cfg = Object.assign({prefixo:"",cepTel:"",cepWa:"",cepMail:"",vel:50,nav:"gmaps",sangue:"",alerg:"",track:false,osrm:false,airWa:""}, LS("cfg")||{});
 /* Contato padrão da CEPOLC (pode ser alterado em Config) */
 const CEPOLC_PADRAO={cepTel:"",cepWa:""};
 for(const k in CEPOLC_PADRAO) if(!cfg[k]) cfg[k]=CEPOLC_PADRAO[k];
 let pos = null, mode = "Policial", selected = null, specOn = new Set(), heliOnly = false;
 let A = {}; // seleções da anamnese
-let tqDate = null;
+let tqDate = null, tqLvl = 0;
+let route = {}, routeAt = 0, routeFrom = null;   // tempos pelas ruas (OSRM), por hospital
+let hst = LS("hstatus") || {};                     // situação informada de cada hospital
+const HST_TTL = 6*3600e3;
 
 /* ---------- Util ---------- */
 const $ = id => document.getElementById(id);
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2200)}
 function km(a,b,c,d){const R=6371,r=x=>x*Math.PI/180;const dl=r(c-a),dn=r(d-b);const h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-function road(h){ if(!pos) return null; return km(pos.lat,pos.lng,h.lat,h.lng)*1.35 } // fator de tortuosidade viária
-function eta(h){ const d=road(h); if(d==null) return null; return Math.max(1,Math.round(d/(Number(cfg.vel)||50)*60)) }
+function useRoute(h){ return cfg.osrm && route[h.id] && Date.now()-routeAt < 10*60e3 }
+function road(h){ if(!pos) return null; if(useRoute(h)) return route[h.id].m/1000; return km(pos.lat,pos.lng,h.lat,h.lng)*1.35 } // 1,35 = fator de tortuosidade viária
+function eta(h){ if(!pos) return null; if(useRoute(h)) return Math.max(1,Math.round(route[h.id].s/60)); const d=road(h); return Math.max(1,Math.round(d/(Number(cfg.vel)||50)*60)) }
 function dms(v,isLat){const s=v<0?(isLat?"S":"W"):(isLat?"N":"E");v=Math.abs(v);const d=Math.floor(v),m=Math.floor((v-d)*60),sec=((v-d-m/60)*3600).toFixed(1);return `${d}°${String(m).padStart(2,"0")}'${sec.padStart(4,"0")}" ${s}`}
 function hhmm(d){return d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
 function digits(s){return (s||"").replace(/\D/g,"")}
 /* Link de ligação em formato internacional (+55 DDD número), aceito por qualquer celular. Sem DDD, assume 31 (BH). */
 function tel(s){let d=digits(s).replace(/^0+/,"");if(!d)return "";if(d.length<=9)d="31"+d;if(d.length<=11)d="55"+d;return "tel:+"+d}
+function fmtTel(s){const d=digits(s);return d.length===10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:s}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 
 /* ---------- Navegação ---------- */
-function tab(b){document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===b.dataset.t));window.scrollTo(0,0);if(b.dataset.t==="tabAnam")render()}
+function tab(b){
+  if(b.dataset.t==="tabCfg"&&pinOn()&&Date.now()>unlockedUntil){$("pinBox").style.display="flex";setTimeout(()=>$("pinIn").focus(),50);return}
+  if(b.dataset.t==="tabCfg"){renderLog();renderPinState()}
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===b.dataset.t));window.scrollTo(0,0);if(b.dataset.t==="tabAnam")render()}
 function goTab(id){tab(document.querySelector(`nav button[data-t="${id}"]`))}
 function setMode(m){mode=m;$("mPol").classList.toggle("on",m==="Policial");$("mCiv").classList.toggle("on",m!=="Policial");renderProfileBtn();render()}
 
-/* ---------- GPS ---------- */
+/* ---------- GPS ----------
+   Sem posição real o app NÃO inventa uma: mostra alerta vermelho e tenta de novo a cada 15 s. */
+let gpsWatch=null, gpsRetry=null, gpsErr=null;
 function locate(){
-  if(!navigator.geolocation){$("gpsTxt").textContent="📍 GPS indisponível";return}
-  $("gpsTxt").textContent="📍 Obtendo localização…";
-  navigator.geolocation.getCurrentPosition(p=>{
-    pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};
-    $("gpsTxt").textContent=`📍 GPS ok (±${Math.round(pos.acc)} m) • ${hhmm(new Date())}`;
-    renderHosp();render();
+  if(!navigator.geolocation){gpsErr="Este aparelho/navegador não oferece GPS";gpsUI();return}
+  if(gpsWatch!=null) navigator.geolocation.clearWatch(gpsWatch);
+  clearTimeout(gpsRetry); gpsErr=null; gpsUI("Obtendo localização…");
+  gpsWatch=navigator.geolocation.watchPosition(p=>{
+    pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};
+    gpsErr=null; gpsUI(); renderHosp(); render(); routeEta();
   },err=>{
-    $("gpsTxt").textContent="📍 Sem GPS — usando ponto de demonstração";
-    pos={lat:-19.9191,lng:-43.9386,acc:0,demo:true};renderHosp();render();
-  },{enableHighAccuracy:true,timeout:10000,maximumAge:30000});
+    gpsErr = err.code===1 ? "Permissão de localização negada — libere nas configurações do navegador" : "Sem sinal de GPS";
+    gpsUI(); renderHosp();
+    if(err.code!==1){ navigator.geolocation.clearWatch(gpsWatch); gpsWatch=null; gpsRetry=setTimeout(locate,15000); }
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
+}
+function gpsUI(msg){
+  const age = pos ? Math.floor((Date.now()-pos.t)/60000) : null;
+  $("gpsTxt").textContent = msg ? "📍 "+msg : pos ? `📍 GPS ±${Math.round(pos.acc)} m • ${hhmm(new Date(pos.t))}` : "📍 Sem localização";
+  const al=$("gpsAlert");
+  if(!pos && !msg){ al.className="alert red"; al.textContent=`⚠️ SEM GPS — distâncias e “mais próximo” indisponíveis. ${gpsErr||""}${gpsErr&&gpsErr.startsWith("Permissão")?"":" Tentando de novo…"}`; }
+  else if(pos && (gpsErr || age>=2)){ al.className="alert amber"; al.textContent=`⚠️ Posição desatualizada (há ${age} min) — distâncias podem estar erradas.`; }
+  else if(pos && pos.acc>500){ al.className="alert amber"; al.textContent=`⚠️ GPS impreciso (±${Math.round(pos.acc)} m) — confira o hospital no mapa.`; }
+  else { al.className="alert"; al.textContent=""; }
+}
+
+/* ---------- Tempo pelas ruas (opcional, OSRM público) ---------- */
+async function routeEta(force){
+  if(!cfg.osrm || !pos || !navigator.onLine) return;
+  if(!force && routeFrom && km(pos.lat,pos.lng,routeFrom.lat,routeFrom.lng)<0.3 && Date.now()-routeAt<120e3) return;
+  routeFrom={lat:pos.lat,lng:pos.lng};
+  const pts=[`${pos.lng.toFixed(5)},${pos.lat.toFixed(5)}`,...db.map(h=>`${h.lng},${h.lat}`)].join(";");
+  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),8000);
+  try{
+    const r=await fetch(`https://router.project-osrm.org/table/v1/driving/${pts}?sources=0&annotations=duration,distance`,{signal:ctl.signal});
+    const j=await r.json(); if(j.code!=="Ok") throw 0;
+    route={}; db.forEach((h,i)=>{const sec=j.durations[0][i+1],m=j.distances[0][i+1]; if(sec!=null&&m!=null) route[h.id]={s:sec,m}});
+    routeAt=Date.now(); renderHosp(); render();
+  }catch(e){ routeAt=0; }
+  finally{ clearTimeout(to); }
 }
 
 /* ---------- Hospitais ---------- */
@@ -326,7 +425,13 @@ function navUrl(h,which){
 function filtered(){
   return db.filter(h=>[...specOn].every(s=>h.especialidades.includes(s)))
            .filter(h=>!heliOnly||(h.heliponto&&h.heliponto.possui&&h.heliponto.status!=="Interditado"))
-           .sort((a,b)=>(road(a)??0)-(road(b)??0));
+           .sort((a,b)=>((hStatus(a)||{}).s==="Porta fechada")-((hStatus(b)||{}).s==="Porta fechada") || (pos?(road(a)-road(b)):a.nome.localeCompare(b.nome)));
+}
+function hStatus(h){const x=hst[h.id]; return x && Date.now()-x.t<HST_TTL ? x : null}
+function cycleStatus(id){
+  const order=[null,"Lotado","Porta fechada"], cur=(hStatus({id})||{}).s||null, nx=order[(order.indexOf(cur)+1)%3];
+  if(nx) hst[id]={s:nx,t:Date.now()}; else delete hst[id];
+  SS("hstatus",hst); log("situacao-"+(nx||"normal")); renderHosp();
 }
 function renderSpecFilter(){
   $("specFilter").innerHTML=SPECS.map(s=>`<button class="chip sm ${specOn.has(s)?"on":""}" onclick="toggleSpec('${s}')">${s}</button>`).join("");
@@ -337,22 +442,26 @@ function renderHosp(){
   const list=filtered();
   if(!list.length){$("hospList").innerHTML=`<div class="card">Nenhum hospital atende todos os filtros. Remova algum filtro.</div>`;return}
   $("hospList").innerHTML=list.map(h=>{
-    const d=road(h),e=eta(h),hp=h.heliponto||{};
-    const heliTag=hp.possui?`<span class="tag heli ${hp.status!=="Operacional"?"off":""}">🚁 Heliponto ${hp.status}${hp.noturno===true?" • noturno":hp.noturno===false?" • só diurno":""}</span>`:"";
+    const d=road(h),e=eta(h),hp=h.heliponto||{},st=hStatus(h);
+    const stTag=st?`<span class="tag ${st.s==="Porta fechada"?"closed":"full"}">${st.s==="Porta fechada"?"⛔":"⚠️"} ${st.s} (informado ${hhmm(new Date(st.t))})</span>`:"";
+    const heliTag=hp.possui?`<span class="tag heli ${hp.status!=="Operacional"?"off":""}">🚁 Heliponto ${hp.status}${hp.noturno===true?(hp.noturnoTxt?" • noturno sob solicitação":" • noturno"):hp.noturno===false?" • só diurno":""}</span>`:"";
     const heliDet=hp.possui?`<details><summary>🚁 Ficha do heliponto</summary><div class="kv">
       <span>Status</span><span>${esc(hp.status)}</span>
       <span>Código</span><span class="mono">${esc(hp.codigo||"—")}</span>
       <span>Coordenadas</span><span class="mono">${dms(hp.lat??h.lat,true)}<br>${dms(hp.lng??h.lng,false)}</span>
       <span>Decimal</span><span class="mono">${(hp.lat??h.lat).toFixed(5)}, ${(hp.lng??h.lng).toFixed(5)}</span>
       <span>Elevação</span><span>${esc(hp.elevacao||"—")}</span>
-      <span>Operação</span><span>${hp.noturno===true?"Diurna e noturna (balizado)":hp.noturno===false?"Somente diurna (VFR)":"⚠️ a confirmar"}</span>
+      <span>Operação</span><span>${hp.noturno===true?"Diurna e noturna"+(hp.noturnoTxt?" — balizamento "+esc(hp.noturnoTxt):" (balizado)"):hp.noturno===false?"Somente diurna (VFR)":"⚠️ a confirmar"}</span>
       <span>Peso máx.</span><span>${hp.pesoMaxKg?hp.pesoMaxKg+" kg":"⚠️ a confirmar"}</span>
-      <span>Obs.</span><span>${esc(hp.obs||"—")}</span></div></details>`:"";
+      ${hp.dim?`<span>Dimensões</span><span>${esc(hp.dim)}</span>`:""}
+      <span>Obs.</span><span>${esc(hp.obs||"—")}</span></div>
+      ${digits(hp.tel)?`<a class="btn green" style="margin-top:8px" href="${tel(hp.tel)}" onclick="log('ligar-balizamento')">📞 Balizamento ${fmtTel(hp.tel)}</a>`:""}</details>`:"";
     return `<div class="card ${selected&&selected.id===h.id?"sel":""}">
       <div class="row"><div class="hname">${esc(h.nome)}</div>
-        <div class="dist"><b>${e!=null?"~"+e+" min":"—"}</b><small>${d!=null?d.toFixed(1)+" km":"sem GPS"}</small></div></div>
+        <div class="dist"><b>${e!=null?"~"+e+" min":"—"}</b><small>${d!=null?d.toFixed(1)+" km"+(useRoute(h)?" pelas ruas":" estimado"):"sem GPS"}</small></div></div>
       ${h.end?`<div class="muted">📍 ${esc(h.end)}</div>`:""}
-      <div class="tags">${h.especialidades.map(s=>`<span class="tag">${esc(s)}</span>`).join("")}${heliTag}</div>
+      <div class="tags">${h.especialidades.map(s=>`<span class="tag">${esc(s)}</span>`).join("")}${heliTag}${stTag}</div>
+      <button class="stbtn" onclick="cycleStatus('${h.id}')">Situação: ${st?st.s:"Normal"} ▸ trocar</button>
       ${heliDet}
       ${h.verificar?`<div class="muted" style="margin-top:6px">⚠️ A confirmar: ${esc(h.verificar)}</div>`:""}
       <div class="btns">
@@ -365,12 +474,12 @@ function renderHosp(){
   }).join("");
 }
 function pick(id){selected=db.find(h=>h.id===id);renderHosp();render()}
-function needCep(){if(!digits(cfg.cepTel)){toast("Cadastre o telefone da CEPOLC em Config");return false}return true}
+function needCep(){if(!digits(cfg.cepTel)){toast("Cadastre o telefone da CEPOLC em Config");return false}log("ligar-cepolc");return true}
 function sosNearest(){
-  if(!pos){toast("Obtendo GPS…");locate();return}
-  const t=db.filter(h=>h.especialidades.includes("Trauma/Politrauma")).sort((a,b)=>road(a)-road(b))[0];
+  if(!pos){toast("SEM GPS: escolha o hospital pela lista");goTab("tabHosp");locate();return}
+  const t=db.filter(h=>h.especialidades.includes("Trauma/Politrauma")&&(hStatus(h)||{}).s!=="Porta fechada").sort((a,b)=>road(a)-road(b))[0];
   if(!t){toast("Nenhum hospital de trauma na base");return}
-  pick(t.id);window.open(navUrl(t,cfg.nav),"_blank");goTab("tabAnam");
+  log("sos");pick(t.id);window.open(navUrl(t,cfg.nav),"_blank");goTab("tabAnam");
 }
 
 /* ---------- Anamnese ---------- */
@@ -405,8 +514,19 @@ function chip(g,el){
   if(navigator.vibrate) navigator.vibrate(15);
   render();
 }
-function tqNow(){tqDate=new Date();render()}
-function tqAdj(m){tqDate=new Date((tqDate||new Date()).getTime()+m*60000);render()}
+function tqNow(){tqDate=new Date();tqLvl=0;render()}
+function tqAdj(m){tqDate=new Date((tqDate||new Date()).getTime()+m*60000);tqLvl=0;render()}
+/* Alerta de tempo de torniquete: amarelo a partir de 60 min, vermelho a partir de 120 min, com vibração ao mudar de faixa */
+function tqCheck(){
+  const bar=$("tqBar");
+  if(!tqDate){bar.className="alert";bar.textContent="";return}
+  const min=Math.floor((Date.now()-tqDate)/60000), lvl=min>=120?2:min>=60?1:0;
+  bar.className="alert "+(lvl===2?"red":lvl===1?"amber":"");
+  if(!lvl) bar.style.background="#22303c"; else bar.style.background="";
+  bar.textContent=`⏱️ TORNIQUETE${A.tqLocal&&A.tqLocal.length?" ("+A.tqLocal.join(", ")+")":""}: ${min} min — aplicado às ${hhmm(tqDate)}${lvl===2?" — ACIMA DE 2 h":lvl===1?" — acima de 1 h":""}`;
+  if(lvl>tqLvl){ if(navigator.vibrate) navigator.vibrate([400,200,400,200,400]); toast(lvl===2?"Torniquete passou de 2 horas":"Torniquete passou de 1 hora"); }
+  tqLvl=lvl;
+}
 function renderProfileBtn(){
   $("profileBtnBox").innerHTML=(mode==="Policial"&&(cfg.sangue||cfg.alerg))?`<button class="chip sm" onclick="useProfile()">👤 Usar meu perfil de saúde (${esc(cfg.sangue||"—")})</button>`:"";
 }
@@ -441,11 +561,42 @@ function buildMsg(){
   if(mode==="Policial"){L.push("");L.push("🔒 Identidade da vítima omitida por segurança.")}
   return L.join("\n");
 }
+function buildAirMsg(){
+  const h=selected, hp=(h&&h.heliponto)||{}, j=a=>(a||[]).join(", "), L=[];
+  L.push("🚁 APOIO AÉREO — EVACUAÇÃO DE VÍTIMA");
+  L.push(`🚓 Equipe: ${cfg.prefixo||"[prefixo]"} | Vítima: ${mode} | ${hhmm(new Date())}`);
+  if(pos){ L.push(""); L.push("📍 POSIÇÃO DA EQUIPE (embarque):"); L.push(`${dms(pos.lat,true)} / ${dms(pos.lng,false)}`); L.push(`(${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}) ±${Math.round(pos.acc)} m`); }
+  else { L.push(""); L.push("📍 Posição da equipe: SEM GPS — informar por rádio"); }
+  if(h&&hp.possui){
+    const la=hp.lat??h.lat, ln=hp.lng??h.lng;
+    L.push(""); L.push(`🏥 DESTINO: ${h.nome}`);
+    L.push(`Heliponto: ${hp.codigo||"—"} | ${hp.status||"—"}`);
+    L.push(`${dms(la,true)} / ${dms(ln,false)}`); L.push(`(${la.toFixed(5)}, ${ln.toFixed(5)})`);
+    L.push(`Elev.: ${hp.elevacao||"—"} | Peso máx.: ${hp.pesoMaxKg?hp.pesoMaxKg/1000+" t":"a confirmar"}${hp.dim?" | "+hp.dim:""}`);
+    L.push(`Noturno: ${hp.noturno===true?(hp.noturnoTxt||"sim"):hp.noturno===false?"NÃO (só diurno)":"a confirmar"}${digits(hp.tel)?" | Balizamento: "+fmtTel(hp.tel):""}`);
+  }
+  const q=[j(A.mec),A.avdi&&A.avdi.length?"AVDI: "+j(A.avdi):"",A.resp&&A.resp.length?"Resp.: "+j(A.resp):"",A.sang&&A.sang.length?"Sangr.: "+j(A.sang):"",A.peso&&A.peso.length?"Peso: "+j(A.peso):""].filter(Boolean);
+  if(q.length||tqDate){ L.push(""); L.push("📋 "+q.join(" | ")); if(tqDate) L.push(`⏱️ Torniquete às ${hhmm(tqDate)} (há ${Math.round((Date.now()-tqDate)/60000)} min)`); }
+  return L.join("\n");
+}
+function sendAir(){ const n=digits(cfg.airWa); log("aeronave"); window.open((n?`https://wa.me/${n}`:"https://wa.me/")+`?text=${encodeURIComponent(buildAirMsg())}`,"_blank"); }
+async function copyAir(){ try{await navigator.clipboard.writeText(buildAirMsg());toast("Copiado")}catch{toast("Não foi possível copiar")} }
 function render(){
   if(!$("msgPreview")) return;
   if(selected){const e=eta(selected);$("destBanner").innerHTML=`🏥 <b>${esc(selected.nome)}</b> — ~${e??"?"} min • 📞 <a style="color:#fff" href="${tel(selected.tel)}">ligar hospital</a>`}
   if(tqDate){$("tqTime").textContent=hhmm(tqDate);$("tqElapsed").textContent=`Tempo de isquemia: ${Math.round((Date.now()-tqDate)/60000)} min`}
   $("msgPreview").textContent=buildMsg();
+  $("airBox").style.display = selected&&selected.heliponto&&selected.heliponto.possui ? "block" : "none";
+  tqCheck(); saveDraft();
+}
+/* Ficha salva a cada toque: se o celular recarregar a página ao trocar de app, nada se perde */
+function saveDraft(){ SS("draft",{A,tq:tqDate?tqDate.getTime():null,tqLvl,obs:$("obs").value,alerg:$("alerg").value,sel:selected?selected.id:null,mode,t:Date.now()}) }
+function loadDraft(){
+  const d=LS("draft"); if(!d || Date.now()-d.t>12*3600e3) return false;
+  A=d.A||{}; tqDate=d.tq?new Date(d.tq):null; tqLvl=d.tqLvl||0; $("obs").value=d.obs||""; $("alerg").value=d.alerg||"";
+  selected=d.sel?db.find(h=>h.id===d.sel)||null:null; if(d.mode) setMode(d.mode);
+  if(tqDate) $("tqBox").style.display="block";
+  return Object.values(A).some(v=>v&&v.length)||!!tqDate||!!d.obs;
 }
 function sendWA(who){
   const n=who==="cepolc"?digits(cfg.cepWa):digits(selected&&selected.whatsapp);
@@ -459,7 +610,7 @@ function sendMail(){
 }
 async function copyMsg(){try{await navigator.clipboard.writeText(buildMsg());toast("Copiado")}catch{toast("Não foi possível copiar")}}
 async function shareMsg(){if(navigator.share){try{await navigator.share({text:buildMsg()});log("share")}catch{}}else copyMsg()}
-function resetAnam(){if(!confirm("Limpar a ficha atual?"))return;A={};tqDate=null;$("obs").value="";$("alerg").value="";$("tqBox").style.display="none";buildChips();render()}
+function resetAnam(){if(!confirm("Limpar a ficha atual?"))return;A={};tqDate=null;tqLvl=0;selected=null;store.removeItem("rs_draft");$("destBanner").textContent="Nenhum destino selecionado — escolha na aba Hospitais (ou envie mesmo assim).";renderHosp();$("obs").value="";$("alerg").value="";$("tqBox").style.display="none";buildChips();render()}
 
 /* ---------- Voz ---------- */
 let rec=null;
@@ -477,20 +628,40 @@ function toggleMic(){
 function log(acao){const l=LS("log")||[];l.push({t:new Date().toISOString(),acao,dest:selected?selected.id:null,modo:mode});SS("log",l.slice(-200))}
 
 /* ---------- Config ---------- */
-const CF={prefixo:"cfgPrefixo",cepTel:"cfgCepTel",cepWa:"cfgCepWa",cepMail:"cfgCepMail",vel:"cfgVel",nav:"cfgNav",sangue:"cfgSangue",alerg:"cfgAlerg"};
-function loadCfg(){for(const k in CF)$(CF[k]).value=cfg[k]||"";$("cfgTrack").checked=!!cfg.track}
-function saveCfg(){for(const k in CF)cfg[k]=$(CF[k]).value.trim();cfg.track=$("cfgTrack").checked;SS("cfg",cfg);renderProfileBtn();renderHosp();render();toast("Configurações salvas")}
+const CF={prefixo:"cfgPrefixo",cepTel:"cfgCepTel",cepWa:"cfgCepWa",cepMail:"cfgCepMail",vel:"cfgVel",nav:"cfgNav",sangue:"cfgSangue",alerg:"cfgAlerg",airWa:"cfgAirWa"};
+function loadCfg(){for(const k in CF)$(CF[k]).value=cfg[k]||"";$("cfgTrack").checked=!!cfg.track;$("cfgOsrm").checked=!!cfg.osrm}
+function saveCfg(){for(const k in CF)cfg[k]=$(CF[k]).value.trim();cfg.track=$("cfgTrack").checked;const was=cfg.osrm;cfg.osrm=$("cfgOsrm").checked;if(cfg.osrm&&!was)routeEta(true);SS("cfg",cfg);renderProfileBtn();renderHosp();render();toast("Configurações salvas")}
 function exportDb(){$("dbJson").value=JSON.stringify(db,null,2)}
 function importDb(){
   try{const d=JSON.parse($("dbJson").value);if(!Array.isArray(d))throw 0;
     d.forEach((h,i)=>{if(typeof h.lat!=="number"||typeof h.lng!=="number"||!h.nome)throw 0;h.id=h.id||"h"+i;h.especialidades=h.especialidades||[];h.heliponto=h.heliponto||{possui:false}});
     db=d;SS("db",db);SS("dbver",DB_VER);renderHosp();toast(`Base importada: ${d.length} unidades`)}catch{toast("JSON inválido")}
 }
-function wipe(){if(!confirm("Apagar configurações, perfil, base e registros deste aparelho?"))return;["db","dbver","cfg","log"].forEach(k=>store.removeItem("rs_"+k));location.reload()}
+/* PIN da tela Config (guardado como hash; nunca em texto) */
+async function hashPin(pin){
+  const txt="rota-socorro:"+pin;
+  if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(txt));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+  let h=2166136261;for(const c of txt){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return "f"+h.toString(16);
+}
+let unlockedUntil=0;
+function pinOn(){return !!LS("pin")}
+function renderPinState(){$("pinState").textContent=pinOn()?"🔒 PIN ativo: a tela Config pede o PIN (libera por 5 min).":"🔓 Sem PIN: qualquer pessoa com o celular desbloqueado abre esta tela."}
+async function setPin(){const v=$("pinNew").value.trim();if(!/^\d{4,8}$/.test(v)){toast("Use de 4 a 8 números");return}SS("pin",await hashPin(v));$("pinNew").value="";unlockedUntil=Date.now()+5*60e3;renderPinState();log("pin-definido");toast("PIN definido")}
+function clearPin(){if(!confirm("Remover o PIN da tela Config?"))return;store.removeItem("rs_pin");renderPinState();log("pin-removido");toast("PIN removido")}
+async function unlock(){const ok=(await hashPin($("pinIn").value.trim()))===LS("pin");$("pinIn").value="";if(!ok){toast("PIN incorreto");log("pin-incorreto");return}$("pinBox").style.display="none";unlockedUntil=Date.now()+5*60e3;goTab("tabCfg")}
+function renderLog(){const l=LS("log")||[];$("logList").textContent=l.length?l.slice(-50).reverse().map(x=>`${new Date(x.t).toLocaleString("pt-BR")}  ${x.acao}${x.dest?"  → "+x.dest:""}  (${x.modo})`).join("\n"):"Nenhum registro."}
+async function copyLog(){try{await navigator.clipboard.writeText(JSON.stringify(LS("log")||[],null,1));toast("Registro copiado")}catch{toast("Não foi possível copiar")}}
+function clearLog(){if(!confirm("Apagar o registro de uso?"))return;store.removeItem("rs_log");renderLog()}
+function wipe(){if(!confirm("Apagar configurações, perfil, base e registros deste aparelho?"))return;["db","dbver","cfg","log","draft","hstatus","pin"].forEach(k=>store.removeItem("rs_"+k));location.reload()}
 
 /* ---------- Init ---------- */
+const restored=loadDraft();
 renderSpecFilter();buildChips();loadCfg();renderProfileBtn();renderHosp();render();locate();
-setInterval(render,30000);
+if(restored) toast("Ficha em andamento restaurada");
+setInterval(()=>{render();gpsUI();if(document.querySelector("#tabCfg.on")&&pinOn()&&Date.now()>unlockedUntil)goTab("tabHosp")},30000);
+window.addEventListener("online",()=>routeEta(true));
+/* Modo offline: registra o service worker (só funciona em https) */
+if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
 </html>

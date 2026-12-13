@@ -4,6 +4,17 @@ Protótipo de app para socorro de vítimas em operação policial: hospital mais
 rota no Google Maps/Waze, ficha de heliponto, ligação para CEPOLC/hospital e anamnese rápida com envio
 por WhatsApp/e-mail.
 
+## Recursos
+
+- Alerta vermelho quando não há GPS (o app nunca inventa uma posição) e aviso de posição antiga/imprecisa
+- Ficha de anamnese salva a cada toque (sobrevive a recarregar a página ao trocar de app)
+- Funciona sem internet e pode ser instalado na tela inicial (service worker + manifest)
+- Alerta de torniquete em 60 e 120 min, com vibração, visível em todas as telas
+- Mensagem para aeronave: posição da equipe e heliponto de destino em graus/minutos/segundos
+- Tempo pelas ruas opcional (OSRM público; desligado por padrão porque envia a posição a servidor externo)
+- Situação do hospital (Lotado / Porta fechada) marcada no aparelho, expira em 6 h; o SOS ignora "porta fechada"
+- PIN para a tela Config e registro de uso (só metadados)
+
 ## Base de hospitais — Belo Horizonte/MG
 
 Montada com fontes públicas. **Não usar em ocorrência real antes de confirmar cada item marcado
@@ -16,7 +27,7 @@ Fontes:
 - Odilon Behrens: https://prefeitura.pbh.gov.br/hospital-municipal-odilon-behrens/perguntas-frequentes
 - Risoleta (telefone geral 2025): https://www.hrtn.fundep.ufmg.br/
 - Heliponto João XXIII (SIRK): https://ourairports.com/airports/SIRK/ e https://aisweb.decea.gov.br/?i=aerodromos&codigo=SIRK
-- Heliponto Mater Dei (SSQH): https://ourairports.com/airports/SSQH/
+- Heliponto Mater Dei (SSQH): AISWEB/DECEA https://aisweb.decea.mil.br/?i=aerodromos&codigo=SSQH (consultado em 13/12/2026)
 - Coordenadas: OpenStreetMap (Nominatim)
 - Hospital da Polícia Militar: endereço em https://angels-initiative.com/content/hospital-da-policia-militar-de-minas-gerais ;
   telefone de diretório não oficial (https://www.myhospitalnow.com) — confirmar com a PMMG/IPSM
