@@ -20,3 +20,12 @@ Fontes:
 - Coordenadas: OpenStreetMap (Nominatim)
 - Hospital da Polícia Militar: endereço em https://angels-initiative.com/content/hospital-da-policia-militar-de-minas-gerais ;
   telefone de diretório não oficial (https://www.myhospitalnow.com) — confirmar com a PMMG/IPSM
+
+## Contagem e Betim
+
+- Hospital Municipal de Contagem: endereço/telefone de diretório (https://www.solutudo.com.br) e Agência Minas — confirmar
+- Hospital Público Regional de Betim: endereço e telefone de https://www.myhospitalnow.com — confirmar;
+  heliponto SSGK/MG0447: https://ourairports.com/airports/BR-1679/
+- Mater Dei Betim-Contagem — heliponto SWUG/MG0295: https://ourairports.com/airports/SWUG/
+- Unimed Betim — heliponto SJHY/MG0296: https://ourairports.com/airports/BR-0637/
+- Hospital São José e Hospital Santa Rita (Contagem): localização pelo OpenStreetMap; telefone e pronto-socorro não confirmados
