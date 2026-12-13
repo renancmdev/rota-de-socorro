@@ -1,0 +1,35 @@
+/* Hospitais de Contagem e Betim, retirados do app em 2026-12-13 a pedido. Para reativar, inclua estes itens em SAMPLE_DB no index.html. */
+[
+  /* ----- Contagem ----- */
+  {id:"hmcontagem",nome:"Hospital Municipal de Contagem (Contagem)",end:"Av. João César de Oliveira, 4495 — Eldorado, Contagem",
+   lat:-19.93670,lng:-44.06137,tel:"3133528824",whatsapp:"",
+   especialidades:["Clínica"],
+   heliponto:{possui:false},
+   verificar:"telefone (fonte não oficial); se recebe trauma grave; especialidades de plantão"},
+  {id:"saojosecontagem",nome:"Hospital São José (Contagem)",end:"Rua Vasco de Azevedo — Industrial, Contagem",
+   lat:-19.96548,lng:-44.01508,tel:"",whatsapp:"",
+   especialidades:["Clínica"],
+   heliponto:{possui:false},
+   verificar:"telefone; se tem pronto-socorro 24h; especialidades"},
+  {id:"santaritacontagem",nome:"Hospital Santa Rita (Contagem)",end:"Av. Tito Fulgêncio — Industrial, Contagem",
+   lat:-19.96606,lng:-44.01483,tel:"",whatsapp:"",
+   especialidades:["Clínica"],
+   heliponto:{possui:false},
+   verificar:"telefone; se tem pronto-socorro 24h; especialidades"},
+  /* ----- Betim ----- */
+  {id:"hrbetim",nome:"Hospital Público Regional de Betim (Betim)",end:"Av. Edméia Mattos Lazzarotti, 3800 — Betim",
+   lat:-19.94852,lng:-44.19023,tel:"3135398100",whatsapp:"",
+   especialidades:["Trauma/Politrauma","Clínica"],
+   heliponto:{possui:true,status:"A confirmar",lat:-19.947886,lng:-44.189866,codigo:"SSGK / MG0447",elevacao:"851 m",noturno:null,pesoMaxKg:null,obs:"Heliponto registrado (ver AISWEB/DECEA SSGK)"},
+   verificar:"telefone e referência em trauma vêm de diretório não oficial; regra de entrada (há relato de exigência de encaminhamento via UPA); operação noturna/peso do heliponto"},
+  {id:"materdeibetim",nome:"Hospital Mater Dei Betim-Contagem (Betim)",end:"Via Expressa de Betim, 15500 — Betim",
+   lat:-19.94072,lng:-44.14750,tel:"",whatsapp:"",
+   especialidades:["Clínica"],
+   heliponto:{possui:true,status:"A confirmar",lat:-19.940720,lng:-44.147503,codigo:"SWUG / MG0295",elevacao:"908 m",noturno:null,pesoMaxKg:null,obs:"Heliponto privado"},
+   verificar:"rede privada; telefone; autorização de pouso para aeronave policial; especialidades"},
+  {id:"unimedbetim",nome:"Hospital Unimed Betim (Betim)",end:"Av. Juiz Marco Túlio Isaac, 3400 — Betim Industrial, Betim",
+   lat:-19.95904,lng:-44.17085,tel:"",whatsapp:"",
+   especialidades:["Clínica"],
+   heliponto:{possui:true,status:"A confirmar",lat:-19.958694,lng:-44.170615,codigo:"SJHY / MG0296",elevacao:"822 m",noturno:null,pesoMaxKg:null,obs:"Heliponto privado"},
+   verificar:"rede privada (Unimed); telefone; autorização de pouso para aeronave policial; especialidades"}
+]

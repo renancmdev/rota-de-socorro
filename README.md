@@ -21,7 +21,7 @@ Fontes:
 - Hospital da Polícia Militar: endereço em https://angels-initiative.com/content/hospital-da-policia-militar-de-minas-gerais ;
   telefone de diretório não oficial (https://www.myhospitalnow.com) — confirmar com a PMMG/IPSM
 
-## Contagem e Betim
+## Contagem e Betim (fora do app por enquanto — dados em hospitais-contagem-betim.js)
 
 - Hospital Municipal de Contagem: endereço/telefone de diretório (https://www.solutudo.com.br) e Agência Minas — confirmar
 - Hospital Público Regional de Betim: endereço e telefone de https://www.myhospitalnow.com — confirmar;
