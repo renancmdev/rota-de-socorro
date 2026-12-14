@@ -192,6 +192,7 @@
       <button class="btn" onclick="copyMsg()">Copiar texto</button>
       <button class="btn amber" onclick="shareMsg()">Compartilhar…</button>
       <button class="btn" onclick="resetAnam()">Nova ficha</button>
+      <button class="btn" id="recBtn" style="display:none" onclick="recoverAnam()">↩ Recuperar última ficha</button>
     </div>
   </section>
 
@@ -610,14 +611,21 @@ function sendWA(who){
   const url=(n?`https://wa.me/${n}`:`https://wa.me/`)+`?text=${encodeURIComponent(buildMsg())}`;
   if(!n) toast(who==="cepolc"?"WhatsApp da CEPOLC não cadastrado — escolha o contato":"Hospital sem WhatsApp — escolha o contato");
   log("whatsapp-"+who);window.open(url,"_blank");
+  if(who==="cepolc") afterCepSend();
 }
 function sendMail(){
   const to=[cfg.cepMail,selected&&selected.email].filter(Boolean).join(",");
   log("email");location.href=`mailto:${to}?subject=${encodeURIComponent("ALERTA: deslocamento com vítima "+(cfg.prefixo||""))}&body=${encodeURIComponent(buildMsg())}`;
+  if(cfg.cepMail) afterCepSend();
 }
 async function copyMsg(){try{await navigator.clipboard.writeText(buildMsg());toast("Copiado")}catch{toast("Não foi possível copiar")}}
 async function shareMsg(){if(navigator.share){try{await navigator.share({text:buildMsg()});log("share")}catch{}}else copyMsg()}
-function resetAnam(){if(!confirm("Limpar a ficha atual?"))return;A={};tqDate=null;tqLvl=0;selected=null;store.removeItem("rs_draft");$("destBanner").textContent="Nenhum destino selecionado — escolha na aba Hospitais (ou envie mesmo assim).";renderHosp();$("obs").value="";$("alerg").value="";$("tqBox").style.display="none";buildChips();render()}
+function clearAnam(keepDest){A={};tqDate=null;tqLvl=0;if(!keepDest){selected=null;$("destBanner").textContent="Nenhum destino selecionado — escolha na aba Hospitais (ou envie mesmo assim).";renderHosp()}store.removeItem("rs_draft");$("obs").value="";$("alerg").value="";$("tqBox").style.display="none";if(typeof tqCheck==="function")tqCheck();buildChips();render()}
+function resetAnam(){if(!confirm("Limpar a ficha atual?"))return;clearAnam(false)}
+/* Depois de enviar à CEPOLC, a ficha é limpa. Uma cópia fica 30 min só para "Recuperar", caso o envio não tenha saído. */
+function afterCepSend(){const d=LS("draft");if(d)SS("lastsent",Object.assign(d,{t:Date.now()}));clearAnam(true);showRecover();toast("Ficha enviada — formulário limpo")}
+function showRecover(){const d=LS("lastsent")||LS("unsent");const ok=d&&Date.now()-d.t<30*60e3;$("recBtn").style.display=ok?"flex":"none"}
+function recoverAnam(){const d=LS("lastsent")||LS("unsent");if(!d)return;SS("draft",d);loadDraft();buildChips();render();store.removeItem("rs_lastsent");store.removeItem("rs_unsent");showRecover();toast("Ficha recuperada")}
 
 /* ---------- Voz ---------- */
 let rec=null;
@@ -659,7 +667,7 @@ async function unlock(){const ok=(await hashPin($("pinIn").value.trim()))===LS("
 function renderLog(){const l=LS("log")||[];$("logList").textContent=l.length?l.slice(-50).reverse().map(x=>`${new Date(x.t).toLocaleString("pt-BR")}  ${x.acao}${x.dest?"  → "+x.dest:""}  (${x.modo})`).join("\n"):"Nenhum registro."}
 async function copyLog(){try{await navigator.clipboard.writeText(JSON.stringify(LS("log")||[],null,1));toast("Registro copiado")}catch{toast("Não foi possível copiar")}}
 function clearLog(){if(!confirm("Apagar o registro de uso?"))return;store.removeItem("rs_log");renderLog()}
-function wipe(){if(!confirm("Apagar configurações, perfil, base e registros deste aparelho?"))return;["db","dbver","cfg","log","draft","hstatus","pin"].forEach(k=>store.removeItem("rs_"+k));location.reload()}
+function wipe(){if(!confirm("Apagar configurações, perfil, base e registros deste aparelho?"))return;["db","dbver","cfg","log","draft","hstatus","pin","lastsent","unsent"].forEach(k=>store.removeItem("rs_"+k));location.reload()}
 
 /* ---------- Cadastro do telefone da CEPOLC ---------- */
 function intlNum(s){let d=digits(s).replace(/^0+/,"");if(!d)return "";if(d.length<=9)d="31"+d;if(d.length<=11)d="55"+d;return d}
@@ -670,9 +678,9 @@ function cepSkipped(){try{return !!sessionStorage.getItem("rs_cepskip")}catch(e)
 function skipCepSetup(){window._cepskip=1;try{sessionStorage.setItem("rs_cepskip","1")}catch(e){}$("cepSetup").style.display="none"}
 
 /* ---------- Init ---------- */
-const restored=loadDraft();
+(function(){const d=LS("draft");if(d&&(Object.values(d.A||{}).some(v=>v&&v.length)||d.tq||d.obs))SS("unsent",d);store.removeItem("rs_draft")})();
 renderSpecFilter();buildChips();loadCfg();renderProfileBtn();renderHosp();render();locate();showCepSetup();
-if(restored) toast("Ficha em andamento restaurada");
+showRecover();
 setInterval(()=>{render();gpsUI();if(document.querySelector("#tabCfg.on")&&pinOn()&&Date.now()>unlockedUntil)goTab("tabHosp")},30000);
 window.addEventListener("online",()=>routeEta(true));
 /* Modo offline: registra o service worker (só funciona em https) */
