@@ -76,6 +76,9 @@
   .alert.red{background:#c91f1f;color:#fff;animation:pulse 1.2s infinite}
   .alert.amber{background:#a86a00;color:#fff}
   .alert:empty{display:none}
+  .cepset{margin-top:8px;border:2px solid #2f9e44;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:var(--panel)}
+  .cepset small{color:var(--muted,#aaa)}
+  .cepset .btn{min-height:46px;padding:10px}
   #tqBar{cursor:pointer}
   .tag.closed{background:#3a1010;border-color:var(--red);color:#ffd0d0;font-weight:700}
   .tag.full{background:#3a2a0a;border-color:var(--amber);color:#ffe2a6;font-weight:700}
@@ -99,6 +102,12 @@
   <div class="gps"><span id="gpsTxt">📍 Localização não obtida</span><span style="display:flex;gap:6px"><button onclick="locate()">GPS ↻</button><button class="sosb" onclick="sosNearest()">🚨 SOS TRAUMA</button></span></div>
   <div class="alert" id="gpsAlert"></div>
   <div class="alert" id="tqBar" onclick="goTab('tabAnam')"></div>
+  <div class="cepset" id="cepSetup" style="display:none">
+    <b>📞 Cadastre o telefone da CEPOLC</b>
+    <small>Fica guardado só neste celular. Não vai para a internet.</small>
+    <input id="cepSetupIn" inputmode="tel" placeholder="(31) 9xxxx-xxxx" onkeydown="if(event.key==='Enter')saveCepSetup()">
+    <div style="display:flex;gap:8px"><button class="btn green" style="flex:2" onclick="saveCepSetup()">Salvar</button><button class="btn" style="flex:1" onclick="skipCepSetup()">Agora não</button></div>
+  </div>
 </header>
 
 <main>
@@ -193,7 +202,7 @@
     <input id="cfgPrefixo" placeholder="Ex.: VTR 1234">
     <h2>CEPOLC</h2>
     <label>Telefone (ligação)</label>
-    <input id="cfgCepTel" inputmode="tel" placeholder="Ex.: 3199999999">
+    <input id="cfgCepTel" inputmode="tel" placeholder="Ex.: 31 9xxxx-xxxx">
     <label>WhatsApp (com DDI, só números)</label>
     <input id="cfgCepWa" inputmode="tel" placeholder="Ex.: 553199999999">
     <label>E-mail</label>
@@ -342,9 +351,7 @@ const SS = (k,v) => {try{store.setItem("rs_"+k, JSON.stringify(v))}catch(e){}};
 const DB_VER="bh-2026-12e";
 let db = (LS("dbver")===DB_VER && LS("db")) || SAMPLE_DB;
 let cfg = Object.assign({prefixo:"",cepTel:"",cepWa:"",cepMail:"",vel:50,nav:"gmaps",sangue:"",alerg:"",track:false,osrm:false,airWa:""}, LS("cfg")||{});
-/* Contato padrão da CEPOLC (pode ser alterado em Config) */
-const CEPOLC_PADRAO={cepTel:"",cepWa:""};
-for(const k in CEPOLC_PADRAO) if(!cfg[k]) cfg[k]=CEPOLC_PADRAO[k];
+/* O telefone da CEPOLC não fica no código: é pedido na primeira abertura e guardado só neste aparelho */
 let pos = null, mode = "Policial", selected = null, specOn = new Set(), heliOnly = false;
 let A = {}; // seleções da anamnese
 let tqDate = null, tqLvl = 0;
@@ -474,7 +481,7 @@ function renderHosp(){
   }).join("");
 }
 function pick(id){selected=db.find(h=>h.id===id);renderHosp();render()}
-function needCep(){if(!digits(cfg.cepTel)){toast("Cadastre o telefone da CEPOLC em Config");return false}log("ligar-cepolc");return true}
+function needCep(){if(!digits(cfg.cepTel)){showCepSetup(true);toast("Cadastre o telefone da CEPOLC");return false}log("ligar-cepolc");return true}
 function sosNearest(){
   if(!pos){toast("SEM GPS: escolha o hospital pela lista");goTab("tabHosp");locate();return}
   const t=db.filter(h=>h.especialidades.includes("Trauma/Politrauma")&&(hStatus(h)||{}).s!=="Porta fechada").sort((a,b)=>road(a)-road(b))[0];
@@ -630,7 +637,7 @@ function log(acao){const l=LS("log")||[];l.push({t:new Date().toISOString(),acao
 /* ---------- Config ---------- */
 const CF={prefixo:"cfgPrefixo",cepTel:"cfgCepTel",cepWa:"cfgCepWa",cepMail:"cfgCepMail",vel:"cfgVel",nav:"cfgNav",sangue:"cfgSangue",alerg:"cfgAlerg",airWa:"cfgAirWa"};
 function loadCfg(){for(const k in CF)$(CF[k]).value=cfg[k]||"";$("cfgTrack").checked=!!cfg.track;$("cfgOsrm").checked=!!cfg.osrm}
-function saveCfg(){for(const k in CF)cfg[k]=$(CF[k]).value.trim();cfg.track=$("cfgTrack").checked;const was=cfg.osrm;cfg.osrm=$("cfgOsrm").checked;if(cfg.osrm&&!was)routeEta(true);SS("cfg",cfg);renderProfileBtn();renderHosp();render();toast("Configurações salvas")}
+function saveCfg(){setTimeout(()=>showCepSetup(),0);for(const k in CF)cfg[k]=$(CF[k]).value.trim();cfg.track=$("cfgTrack").checked;const was=cfg.osrm;cfg.osrm=$("cfgOsrm").checked;if(cfg.osrm&&!was)routeEta(true);SS("cfg",cfg);renderProfileBtn();renderHosp();render();toast("Configurações salvas")}
 function exportDb(){$("dbJson").value=JSON.stringify(db,null,2)}
 function importDb(){
   try{const d=JSON.parse($("dbJson").value);if(!Array.isArray(d))throw 0;
@@ -654,9 +661,17 @@ async function copyLog(){try{await navigator.clipboard.writeText(JSON.stringify(
 function clearLog(){if(!confirm("Apagar o registro de uso?"))return;store.removeItem("rs_log");renderLog()}
 function wipe(){if(!confirm("Apagar configurações, perfil, base e registros deste aparelho?"))return;["db","dbver","cfg","log","draft","hstatus","pin"].forEach(k=>store.removeItem("rs_"+k));location.reload()}
 
+/* ---------- Cadastro do telefone da CEPOLC ---------- */
+function intlNum(s){let d=digits(s).replace(/^0+/,"");if(!d)return "";if(d.length<=9)d="31"+d;if(d.length<=11)d="55"+d;return d}
+function showCepSetup(force){const need=!digits(cfg.cepTel);$("cepSetup").style.display=need&&(force||!cepSkipped())?"flex":"none";if(force&&need)$("cepSetupIn").focus()}
+function saveCepSetup(){const d=digits($("cepSetupIn").value).replace(/^0+/,"");if(d.length<10&&d.length!==8&&d.length!==9||d.length>13){toast("Número inválido. Use DDD + número");return}
+  cfg.cepTel=d;if(!digits(cfg.cepWa))cfg.cepWa=intlNum(d);SS("cfg",cfg);loadCfg();renderHosp();render();$("cepSetupIn").value="";showCepSetup();log("cepolc-cadastrada");toast("Telefone da CEPOLC salvo neste celular")}
+function cepSkipped(){try{return !!sessionStorage.getItem("rs_cepskip")}catch(e){return !!window._cepskip}}
+function skipCepSetup(){window._cepskip=1;try{sessionStorage.setItem("rs_cepskip","1")}catch(e){}$("cepSetup").style.display="none"}
+
 /* ---------- Init ---------- */
 const restored=loadDraft();
-renderSpecFilter();buildChips();loadCfg();renderProfileBtn();renderHosp();render();locate();
+renderSpecFilter();buildChips();loadCfg();renderProfileBtn();renderHosp();render();locate();showCepSetup();
 if(restored) toast("Ficha em andamento restaurada");
 setInterval(()=>{render();gpsUI();if(document.querySelector("#tabCfg.on")&&pinOn()&&Date.now()>unlockedUntil)goTab("tabHosp")},30000);
 window.addEventListener("online",()=>routeEta(true));
