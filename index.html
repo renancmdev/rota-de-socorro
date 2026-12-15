@@ -85,6 +85,16 @@
   .stbtn{background:none;border:1px dashed var(--line);color:var(--muted);border-radius:8px;padding:3px 8px;font-size:12px}
   .overlay{position:fixed;inset:0;background:#000c;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
   .overlay .card{width:100%;max-width:340px}
+  .overlay.sosov{align-items:flex-start;overflow:auto;padding:12px}
+  .overlay.sosov .card{max-width:460px;border:2px solid var(--red2)}
+  .sosHead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .sosHead small{display:block;color:#f66;font-weight:800;letter-spacing:.5px}
+  .sosEta{white-space:nowrap;font-size:28px;font-weight:900;text-align:right;line-height:1}
+  .sosEta small{display:block;font-size:12px;font-weight:600;color:#9aa;letter-spacing:0}
+  .sosGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .sosGrid .btn{min-height:64px;font-size:16px}
+  .sosGrid .wide{grid-column:1/-1}
+  .sosNote{margin-top:8px;font-size:13px;color:#fc6;font-weight:700}
   .loglist{font-size:12px;font-family:ui-monospace,Consolas,monospace;max-height:220px;overflow:auto;background:#06090c;border:1px solid var(--line);border-radius:10px;padding:8px;white-space:pre-wrap}
   .mic.on{background:var(--red)!important;animation:pulse 1s infinite}
   @keyframes pulse{50%{opacity:.6}}
@@ -266,6 +276,9 @@
 </main>
 
 <div class="toast" id="toast"></div>
+<div class="overlay sosov" id="sosBox" style="display:none" onclick="if(event.target===this)closeSos()">
+  <div class="card" id="sosCard"></div>
+</div>
 <div class="overlay" id="pinBox" style="display:none">
   <div class="card">
     <div class="hname">🔒 Config protegida</div>
@@ -494,8 +507,35 @@ function sosNearest(){
   if(!pos){toast("SEM GPS: escolha o hospital pela lista");goTab("tabHosp");locate();return}
   const t=db.filter(h=>h.especialidades.includes("Trauma/Politrauma")&&(hStatus(h)||{}).s!=="Porta fechada").sort((a,b)=>road(a)-road(b))[0];
   if(!t){toast("Nenhum hospital de trauma na base");return}
-  log("sos");pick(t.id);window.open(navUrl(t,cfg.nav),"_blank");goTab("tabAnam");
+  log("sos");sosIdx=0;openSos();
 }
+/* ---------- Contato rápido (SOS) ---------- */
+let sosIdx=0;
+function sosList(){return db.filter(h=>h.especialidades.includes("Trauma/Politrauma")&&(hStatus(h)||{}).s!=="Porta fechada").sort((a,b)=>road(a)-road(b))}
+function openSos(){
+  const L=sosList(); if(!L.length){closeSos();return}
+  const h=L[sosIdx%L.length]; pick(h.id);
+  const e=eta(h), d=road(h), st=hStatus(h), hp=h.heliponto&&h.heliponto.possui, hasCep=!!digits(cfg.cepTel);
+  $("sosCard").innerHTML=`
+    <div class="sosHead"><div><small>🚨 SOS TRAUMA · ${sosIdx%L.length+1}º mais próximo</small><div class="hname">${esc(h.nome)}</div>
+      <div style="color:#9aa;font-size:13px">📍 ${esc(h.end||"")}</div></div>
+      <div class="sosEta">~${e} min<small>${d.toFixed(1)} km</small></div></div>
+    ${st?`<div class="sosNote">⚠️ Situação: ${esc(st.s)}</div>`:""}
+    ${hp?`<div class="sosNote" style="color:#8cf">🚁 Tem heliponto</div>`:""}
+    ${h.verificar?`<div class="sosNote" style="color:#9aa;font-weight:600">A confirmar: ${esc(h.verificar)}</div>`:""}
+    <div class="sosGrid">
+      <a class="btn blue" href="${navUrl(h,"gmaps")}" target="_blank" onclick="log('sos-rota')">🗺️ Google Maps</a>
+      <a class="btn blue" href="${navUrl(h,"waze")}" target="_blank" onclick="log('sos-rota')">🚗 Waze</a>
+      ${h.tel?`<a class="btn green" href="${tel(h.tel)}" onclick="log('sos-ligar-hosp')">📞 Hospital</a>`:`<button class="btn" disabled>Hospital sem telefone</button>`}
+      <a class="btn green" href="${hasCep?tel(cfg.cepTel):"#"}" onclick="${hasCep?"log('sos-ligar-cepolc')":"closeSos();return needCep()"}">📞 CEPOLC</a>
+      <button class="btn green wide" onclick="sendWA('cepolc')">💬 Pré-aviso à CEPOLC (WhatsApp)</button>
+      <button class="btn amber" onclick="closeSos();goTab('tabAnam')">📋 Preencher ficha</button>
+      <button class="btn" onclick="${L.length>1?"sosIdx++;openSos()":""}" ${L.length>1?"":"disabled"}>Próximo hospital ›</button>
+      <button class="btn wide" onclick="closeSos()">Fechar</button>
+    </div>`;
+  $("sosBox").style.display="flex";
+}
+function closeSos(){$("sosBox").style.display="none"}
 
 /* ---------- Anamnese ---------- */
 const G = {
