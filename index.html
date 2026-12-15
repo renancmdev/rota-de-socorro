@@ -485,6 +485,7 @@ function renderSpecFilter(){
   $("specFilter").innerHTML=SPECS.map(s=>`<button class="chip sm ${specOn.has(s)?"on":""}" onclick="toggleSpec('${s}')">${s}</button>`).join("");
 }
 function toggleSpec(s){specOn.has(s)?specOn.delete(s):specOn.add(s);renderSpecFilter();renderHosp()}
+const heliOpenSet=new Set(); // fichas de heliponto abertas continuam abertas quando a lista é redesenhada
 function toggleHeliFilter(){heliOnly=!heliOnly;$("fHeli").classList.toggle("on",heliOnly);renderHosp()}
 function renderHosp(){
   const list=filtered();
@@ -493,7 +494,7 @@ function renderHosp(){
     const d=road(h),e=eta(h),hp=h.heliponto||{},st=hStatus(h);
     const stTag=st?`<span class="tag ${st.s==="Porta fechada"?"closed":"full"}">${st.s==="Porta fechada"?"⛔":"⚠️"} ${st.s} (informado ${hhmm(new Date(st.t))})</span>`:"";
     const heliTag=hp.possui?`<span class="tag heli ${hp.status!=="Operacional"?"off":""}">🚁 Heliponto ${hp.status}${hp.noturno===true?(hp.noturnoTxt?" • noturno sob solicitação":" • noturno"):hp.noturno===false?" • só diurno":""}</span>`:"";
-    const heliDet=hp.possui?`<details><summary>🚁 Ficha do heliponto</summary><div class="kv">
+    const heliDet=hp.possui?`<details data-heli="${h.id}" ${heliOpenSet.has(h.id)?"open":""} ontoggle="heliOpenSet[this.open?'add':'delete'](this.dataset.heli)"><summary>🚁 Ficha do heliponto</summary><div class="kv">
       <span>Status</span><span>${esc(hp.status)}</span>
       <span>Código</span><span class="mono">${esc(hp.codigo||"—")}</span>
       <span>Coordenadas</span><span class="mono">${dms(hp.lat??h.lat,true)}<br>${dms(hp.lng??h.lng,false)}</span>
