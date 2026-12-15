@@ -209,8 +209,9 @@
     <label>E-mail</label>
     <input id="cfgCepMail" inputmode="email" placeholder="central@exemplo.gov.br">
     <h2>Cálculo de ETA</h2>
-    <label>Velocidade média estimada em deslocamento (km/h)</label>
-    <input id="cfgVel" inputmode="numeric" placeholder="50">
+    <label>Velocidade média (km/h) — deixe em branco para automático</label>
+    <input id="cfgVel" inputmode="numeric" placeholder="Automático (trânsito urbano de BH)">
+    <small style="display:block;color:#9aa;margin:-4px 0 8px">Automático: 18 km/h até 2 km, 22 até 5 km, 28 até 10 km e 35 acima, mais 2 min de saída e chegada. Se o tempo continuar diferente do Google Maps, informe aqui a velocidade que sua equipe costuma fazer.</small>
     <label>Navegador padrão</label>
     <select id="cfgNav"><option value="gmaps">Google Maps</option><option value="waze">Waze</option></select>
 
@@ -351,7 +352,7 @@ const LS = k => {try{return JSON.parse(store.getItem("rs_"+k) || "null")}catch(e
 const SS = (k,v) => {try{store.setItem("rs_"+k, JSON.stringify(v))}catch(e){}};
 const DB_VER="bh-2026-12e";
 let db = (LS("dbver")===DB_VER && LS("db")) || SAMPLE_DB;
-let cfg = Object.assign({prefixo:"",cepTel:"",cepWa:"",cepMail:"",vel:50,nav:"gmaps",sangue:"",alerg:"",track:false,osrm:false,airWa:""}, LS("cfg")||{});
+let cfg = Object.assign({prefixo:"",cepTel:"",cepWa:"",cepMail:"",vel:"",nav:"gmaps",sangue:"",alerg:"",track:false,osrm:false,airWa:""}, LS("cfg")||{});
 /* O telefone da CEPOLC não fica no código: é pedido na primeira abertura e guardado só neste aparelho */
 let pos = null, mode = "Policial", selected = null, specOn = new Set(), heliOnly = false;
 let A = {}; // seleções da anamnese
@@ -364,9 +365,15 @@ const HST_TTL = 6*3600e3;
 const $ = id => document.getElementById(id);
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2200)}
 function km(a,b,c,d){const R=6371,r=x=>x*Math.PI/180;const dl=r(c-a),dn=r(d-b);const h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+/* Antigo padrão fixo de 50 km/h vira automático */
+if(String(cfg.vel)==="50") cfg.vel="";
+const ETA_EXTRA=2;            // min para sair, manobrar e chegar à porta
+function autoVel(d){ return d<2?18:d<5?22:d<10?28:35 } // km/h médios observados em trânsito urbano
 function useRoute(h){ return cfg.osrm && route[h.id] && Date.now()-routeAt < 10*60e3 }
-function road(h){ if(!pos) return null; if(useRoute(h)) return route[h.id].m/1000; return km(pos.lat,pos.lng,h.lat,h.lng)*1.35 } // 1,35 = fator de tortuosidade viária
-function eta(h){ if(!pos) return null; if(useRoute(h)) return Math.max(1,Math.round(route[h.id].s/60)); const d=road(h); return Math.max(1,Math.round(d/(Number(cfg.vel)||50)*60)) }
+function road(h){ if(!pos) return null; if(useRoute(h)) return route[h.id].m/1000; return km(pos.lat,pos.lng,h.lat,h.lng)*1.4 } // 1,4 = fator de tortuosidade viária
+function eta(h){ if(!pos) return null;
+  if(useRoute(h)) return Math.max(1,Math.round(route[h.id].s/60*1.6+ETA_EXTRA)); // OSRM não considera trânsito: +60%
+  const d=road(h), v=Number(cfg.vel)||autoVel(d); return Math.max(1,Math.round(d/v*60+ETA_EXTRA)) }
 function dms(v,isLat){const s=v<0?(isLat?"S":"W"):(isLat?"N":"E");v=Math.abs(v);const d=Math.floor(v),m=Math.floor((v-d)*60),sec=((v-d-m/60)*3600).toFixed(1);return `${d}°${String(m).padStart(2,"0")}'${sec.padStart(4,"0")}" ${s}`}
 function hhmm(d){return d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
 function digits(s){return (s||"").replace(/\D/g,"")}
