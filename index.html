@@ -61,6 +61,15 @@
   textarea{min-height:80px}
   label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
   .body{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .xprog{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:6px 0}
+  .xprog button{border:2px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;font-weight:900;font-size:20px;min-height:46px}
+  .xprog button.ok{background:#178a4a;border-color:#178a4a;color:#fff}
+  .xstep{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;scroll-margin-top:150px}
+  .xstep.ok{border-color:#178a4a}
+  .xh{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+  .xh small{display:block;color:#9aa;font-size:13px;margin-top:2px}
+  .xl{flex:0 0 38px;height:38px;border-radius:10px;background:var(--red2);color:#fff;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center}
+  .xstep.ok .xl{background:#178a4a}
   .body .chip{padding:10px 4px;font-size:13px;text-align:center}
   .tq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
   .tq b{font-size:22px;color:var(--amber)}
@@ -149,13 +158,24 @@
     <h2>Local da lesão</h2>
     <div class="body" id="bodyGrid"></div>
 
-    <h2>Consciência (AVDI)</h2>
-    <div class="chips" data-g="avdi" data-single></div>
+    <h2>Checklist XABCDE</h2>
+    <div class="xprog" id="xProg"></div>
+    <p class="muted" style="margin:6px 0 0">Roteiro de apoio na ordem de prioridade. Siga o protocolo e o treinamento da corporação.</p>
 
-    <h2>Respiração</h2>
-    <div class="chips" data-g="resp" data-single></div>
-    <h2>Sangramento</h2>
-    <div class="chips" data-g="sang" data-single></div>
+    <div class="xstep" id="xs-X"><div class="xh"><span class="xl">X</span><div><b>Hemorragia grave</b><small>Sangramento que ameaça a vida? Comprimir forte; torniquete alto e apertado em membro.</small></div></div>
+      <div class="chips" data-g="sang" data-single></div></div>
+    <div class="xstep" id="xs-A"><div class="xh"><span class="xl">A</span><div><b>Via aérea</b><small>Via aérea livre? Proteger a coluna cervical; lateralizar se vomitar.</small></div></div>
+      <div class="chips" data-g="via"></div></div>
+    <div class="xstep" id="xs-B"><div class="xh"><span class="xl">B</span><div><b>Respiração</b><small>Ver o tórax exposto. Ferimento aberto no tórax → selo de tórax.</small></div></div>
+      <div class="chips" data-g="resp" data-single></div>
+      <div class="chips" data-g="torax" style="margin-top:8px"></div></div>
+    <div class="xstep" id="xs-C"><div class="xh"><span class="xl">C</span><div><b>Circulação</b><small>Pulso e pele. Choque: pele fria, pálida, suada; pulso fraco e rápido.</small></div></div>
+      <div class="chips" data-g="circ"></div></div>
+    <div class="xstep" id="xs-D"><div class="xh"><span class="xl">D</span><div><b>Neurológico</b><small>Nível de consciência (AVDI) e pupilas.</small></div></div>
+      <div class="chips" data-g="avdi" data-single></div>
+      <div class="chips" data-g="neuro" style="margin-top:8px"></div></div>
+    <div class="xstep" id="xs-E"><div class="xh"><span class="xl">E</span><div><b>Exposição e hipotermia</b><small>Expor e procurar outras lesões (costas, axilas, virilha); depois cobrir e aquecer.</small></div></div>
+      <div class="chips" data-g="expo"></div></div>
 
     <h2>Intervenções em cena</h2>
     <div class="chips" data-g="interv"></div>
@@ -547,6 +567,11 @@ const G = {
   avdi:["Alerta","Responde à voz","Responde à dor","Inconsciente"],
   resp:["Normal","Com dificuldade","Parada respiratória"],
   sang:["Sem sangramento","Controlado","Intenso/Ativo"],
+  via:["Pérvia (livre)","Ruídos/obstrução","Sangue/vômito na boca","Lesão de face/pescoço","Cânula/via aérea"],
+  torax:["Ferimento aberto no tórax","Tórax assimétrico","Resp. muito rápida","Resp. muito lenta"],
+  circ:["Pulso radial presente","Só pulso carotídeo","Sem pulso","Pele fria/pálida/suada","Enchimento capilar > 2 s"],
+  neuro:["Pupilas iguais","Pupilas desiguais","Não mexe braço/perna","Convulsão"],
+  expo:["Examinado exposto","Outras lesões encontradas","Frio/hipotermia","Aquecido (manta)"],
   interv:["Torniquete","Selo de tórax","Curativo compressivo","Agente hemostático","Cânula/via aérea","RCP","Imobilização"],
   tqLocal:["Braço Dir.","Braço Esq.","Perna Dir.","Perna Esq."],
   sangue:["A+","A−","B+","B−","AB+","AB−","O+","O−","Não informado"]
@@ -560,6 +585,13 @@ function buildChips(){
   A.local=A.local||[];
   $("bodyGrid").innerHTML=BODY.map(v=>`<button class="chip ${A.local.includes(v)?"on":""}" onclick="chip('local',this)" data-v="${v}">${v}</button>`).join("");
 }
+/* ---------- Checklist XABCDE ---------- */
+const XSTEPS=[["X","Hemorragia",["sang"]],["A","Via aérea",["via"]],["B","Respiração",["resp","torax"]],["C","Circulação",["circ"]],["D","Neurológico",["avdi","neuro"]],["E","Exposição",["expo"]]];
+function xGo(l){const e=$("xs-"+l),h=document.querySelector("header");if(e)window.scrollTo({top:e.getBoundingClientRect().top+scrollY-(h?h.offsetHeight:0)-8,behavior:"smooth"})}
+function xDone(gs){return gs.some(g=>A[g]&&A[g].length)}
+function xProg(){const b=$("xProg");if(!b)return;
+  b.innerHTML=XSTEPS.map(([l,n,gs])=>`<button class="${xDone(gs)?"ok":""}" aria-label="${n}" onclick="xGo('${l}')">${l}</button>`).join("");
+  XSTEPS.forEach(([l,,gs])=>{const e=$("xs-"+l);if(e)e.classList.toggle("ok",xDone(gs))})}
 function chip(g,el){
   const v=el.dataset.v,single=el.parentElement.hasAttribute("data-single");
   A[g]=A[g]||[];
@@ -599,9 +631,8 @@ function buildMsg(){
   if(perfil) L.push(`• Perfil: ${perfil}`);
   if(A.mec&&A.mec.length) L.push(`• Mecanismo: ${j(A.mec)}`);
   if(A.local&&A.local.length) L.push(`• Lesões: ${j(A.local)}`);
-  if(A.avdi&&A.avdi.length) L.push(`• Consciência (AVDI): ${j(A.avdi)}`);
-  const rs=[A.resp&&A.resp.length?"Respiração: "+j(A.resp):"",A.sang&&A.sang.length?"Sangramento: "+j(A.sang):""].filter(Boolean).join(" | ");
-  if(rs) L.push(`• ${rs}`);
+  const xl=XSTEPS.filter(([,,gs])=>xDone(gs)).map(([l,n,gs])=>`• ${l} ${n}: ${gs.map(g=>j(A[g])).filter(Boolean).join(", ")}`);
+  if(xl.length){L.push("");L.push(`🩺 XABCDE (${xl.length}/6 avaliados):`);xl.forEach(x=>L.push(x))}
   if(A.interv&&A.interv.length){
     L.push("");L.push("🩹 INTERVENÇÕES EM CENA:");
     A.interv.forEach(i=>{
@@ -638,6 +669,7 @@ function sendAir(){ const n=digits(cfg.airWa); log("aeronave"); window.open((n?`
 async function copyAir(){ try{await navigator.clipboard.writeText(buildAirMsg());toast("Copiado")}catch{toast("Não foi possível copiar")} }
 function render(){
   if(!$("msgPreview")) return;
+  xProg();
   if(selected){const e=eta(selected);$("destBanner").innerHTML=`🏥 <b>${esc(selected.nome)}</b> — ~${e??"?"} min • 📞 <a style="color:#fff" href="${tel(selected.tel)}">ligar hospital</a>`}
   if(tqDate){$("tqTime").textContent=hhmm(tqDate);$("tqElapsed").textContent=`Tempo de isquemia: ${Math.round((Date.now()-tqDate)/60000)} min`}
   $("msgPreview").textContent=buildMsg();
