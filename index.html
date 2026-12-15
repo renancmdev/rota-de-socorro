@@ -146,6 +146,14 @@
     <div class="banner" id="destBanner">Nenhum destino selecionado — escolha na aba Hospitais (ou envie mesmo assim).</div>
     <p class="muted">Nenhum campo é obrigatório. Marque o que conseguir e envie.</p>
 
+    <h2>Identificação</h2>
+    <label id="vitNomeLbl">Nome do policial</label>
+    <input id="vitNome" autocapitalize="words" autocomplete="off" placeholder="Nome completo ou de guerra" oninput="render()">
+    <div id="vitPolBox">
+      <label>Posto/graduação e nº de polícia (opcional)</label>
+      <input id="vitMat" autocomplete="off" placeholder="Ex.: Sd 1º Cl — 123.456-7" oninput="render()">
+    </div>
+
     <h2>Perfil</h2>
     <div class="chips" data-g="sexo" data-single></div>
     <div class="chips" data-g="idade" data-single style="margin-top:8px"></div>
@@ -421,7 +429,9 @@ function tab(b){
   if(b.dataset.t==="tabCfg"){renderLog();renderPinState()}
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===b.dataset.t));window.scrollTo(0,0);if(b.dataset.t==="tabAnam")render()}
 function goTab(id){tab(document.querySelector(`nav button[data-t="${id}"]`))}
-function setMode(m){mode=m;$("mPol").classList.toggle("on",m==="Policial");$("mCiv").classList.toggle("on",m!=="Policial");renderProfileBtn();render()}
+function setMode(m){mode=m;$("mPol").classList.toggle("on",m==="Policial");$("mCiv").classList.toggle("on",m!=="Policial");
+  $("vitNomeLbl").textContent=m==="Policial"?"Nome do policial":"Nome da vítima (se souber)";$("vitPolBox").style.display=m==="Policial"?"block":"none";
+  renderProfileBtn();render()}
 
 /* ---------- GPS ----------
    Sem posição real o app NÃO inventa uma: mostra alerta vermelho e tenta de novo a cada 15 s. */
@@ -626,6 +636,8 @@ function buildMsg(){
   if(selected){const e=eta(selected);L.push(`📍 Destino: ${selected.nome}`);L.push(`⏱️ Chegada estimada: ~${e??"?"} min (às ${e?hhmm(new Date(Date.now()+e*60000)):"?"})`)}
   else L.push(`📍 Destino: a definir`);
   L.push(`🚓 Equipe: ${cfg.prefixo||"[prefixo]"} | Vítima: ${mode}`);
+  const vn=$("vitNome").value.trim(), vm=mode==="Policial"?$("vitMat").value.trim():"";
+  if(vn||vm) L.push(`${mode==="Policial"?"👮 Policial ferido":"👤 Vítima"}: ${[vn,vm].filter(Boolean).join(" — ")}`);
   L.push(`🕒 Enviado às ${hhmm(new Date())}`);
   L.push("");L.push("📋 TRIAGEM RÁPIDA:");
   const perfil=[j(A.sexo),j(A.idade),A.peso&&A.peso.length?"Peso est. "+j(A.peso):"",A.altura&&A.altura.length?"Alt. "+j(A.altura):""].filter(Boolean).join(" | ");
@@ -645,7 +657,6 @@ function buildMsg(){
   if(med){L.push("");L.push(`📌 Saúde: ${med}`)}
   const o=$("obs").value.trim(); if(o){L.push(`📝 Obs.: ${o}`)}
   if(cfg.track&&pos&&!pos.demo){L.push("");L.push(`🔗 Posição no envio: https://maps.google.com/?q=${pos.lat.toFixed(5)},${pos.lng.toFixed(5)}`)}
-  if(mode==="Policial"){L.push("");L.push("🔒 Identidade da vítima omitida por segurança.")}
   return L.join("\n");
 }
 function buildAirMsg(){
@@ -678,10 +689,10 @@ function render(){
   tqCheck(); saveDraft();
 }
 /* Ficha salva a cada toque: se o celular recarregar a página ao trocar de app, nada se perde */
-function saveDraft(){ SS("draft",{A,tq:tqDate?tqDate.getTime():null,tqLvl,obs:$("obs").value,alerg:$("alerg").value,sel:selected?selected.id:null,mode,t:Date.now()}) }
+function saveDraft(){ SS("draft",{A,tq:tqDate?tqDate.getTime():null,tqLvl,obs:$("obs").value,alerg:$("alerg").value,nome:$("vitNome").value,mat:$("vitMat").value,sel:selected?selected.id:null,mode,t:Date.now()}) }
 function loadDraft(){
   const d=LS("draft"); if(!d || Date.now()-d.t>12*3600e3) return false;
-  A=d.A||{}; tqDate=d.tq?new Date(d.tq):null; tqLvl=d.tqLvl||0; $("obs").value=d.obs||""; $("alerg").value=d.alerg||"";
+  A=d.A||{}; tqDate=d.tq?new Date(d.tq):null; tqLvl=d.tqLvl||0; $("obs").value=d.obs||""; $("alerg").value=d.alerg||""; $("vitNome").value=d.nome||""; $("vitMat").value=d.mat||"";
   selected=d.sel?db.find(h=>h.id===d.sel)||null:null; if(d.mode) setMode(d.mode);
   if(tqDate) $("tqBox").style.display="block";
   return Object.values(A).some(v=>v&&v.length)||!!tqDate||!!d.obs;
@@ -700,7 +711,7 @@ function sendMail(){
 }
 async function copyMsg(){try{await navigator.clipboard.writeText(buildMsg());toast("Copiado")}catch{toast("Não foi possível copiar")}}
 async function shareMsg(){if(navigator.share){try{await navigator.share({text:buildMsg()});log("share")}catch{}}else copyMsg()}
-function clearAnam(keepDest){A={};tqDate=null;tqLvl=0;if(!keepDest){selected=null;$("destBanner").textContent="Nenhum destino selecionado — escolha na aba Hospitais (ou envie mesmo assim).";renderHosp()}store.removeItem("rs_draft");$("obs").value="";$("alerg").value="";$("tqBox").style.display="none";if(typeof tqCheck==="function")tqCheck();buildChips();render()}
+function clearAnam(keepDest){A={};tqDate=null;tqLvl=0;if(!keepDest){selected=null;$("destBanner").textContent="Nenhum destino selecionado — escolha na aba Hospitais (ou envie mesmo assim).";renderHosp()}store.removeItem("rs_draft");$("vitNome").value="";$("vitMat").value="";$("obs").value="";$("alerg").value="";$("tqBox").style.display="none";if(typeof tqCheck==="function")tqCheck();buildChips();render()}
 function resetAnam(){if(!confirm("Limpar a ficha atual?"))return;clearAnam(false)}
 /* Depois de enviar à CEPOLC, a ficha é limpa. Uma cópia fica 30 min só para "Recuperar", caso o envio não tenha saído. */
 function afterCepSend(){const d=LS("draft");if(d)SS("lastsent",Object.assign(d,{t:Date.now()}));clearAnam(true);showRecover();toast("Ficha enviada — formulário limpo")}
@@ -758,7 +769,7 @@ function cepSkipped(){try{return !!sessionStorage.getItem("rs_cepskip")}catch(e)
 function skipCepSetup(){window._cepskip=1;try{sessionStorage.setItem("rs_cepskip","1")}catch(e){}$("cepSetup").style.display="none"}
 
 /* ---------- Init ---------- */
-(function(){const d=LS("draft");if(d&&(Object.values(d.A||{}).some(v=>v&&v.length)||d.tq||d.obs))SS("unsent",d);store.removeItem("rs_draft")})();
+(function(){const d=LS("draft");if(d&&(Object.values(d.A||{}).some(v=>v&&v.length)||d.tq||d.obs||d.nome))SS("unsent",d);store.removeItem("rs_draft")})();
 renderSpecFilter();buildChips();loadCfg();renderProfileBtn();renderHosp();render();locate();showCepSetup();
 showRecover();
 setInterval(()=>{render();gpsUI();if(document.querySelector("#tabCfg.on")&&pinOn()&&Date.now()>unlockedUntil)goTab("tabHosp")},30000);
