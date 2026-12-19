@@ -7,6 +7,7 @@ por WhatsApp/e-mail.
 ## Recursos
 
 - Alerta vermelho quando não há GPS (o app nunca inventa uma posição) e aviso de posição antiga/imprecisa
+- Alerta rápido à CEPOLC: 4 perguntas por toque, sem digitar; os dados seguem para a ficha completa, enviada depois como complemento
 - Ficha de anamnese salva a cada toque (sobrevive a recarregar a página ao trocar de app)
 - Funciona sem internet e pode ser instalado na tela inicial (service worker + manifest)
 - Alerta de torniquete em 60 e 120 min, com vibração, visível em todas as telas

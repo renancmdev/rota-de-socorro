@@ -70,6 +70,15 @@
   .xh small{display:block;color:#9aa;font-size:13px;margin-top:2px}
   .xl{flex:0 0 38px;height:38px;border-radius:10px;background:var(--red2);color:#fff;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center}
   .xstep.ok .xl{background:#178a4a}
+  .qq{margin-top:12px} .qq>b{display:block;font-size:15px;margin-bottom:6px}
+  .qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px} .qgrid.two{grid-template-columns:1fr 1fr}
+  .qbtn{background:var(--chip);color:var(--text);border:2px solid transparent;border-radius:12px;min-height:54px;padding:6px 4px;font-size:15px;font-weight:800;font-family:inherit}
+  .qbtn.on{background:var(--red2);border-color:#fff;color:#fff}
+  .qcard .hname{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font-size:15px}
+  .qcard .qq{margin-top:8px} .qcard .qq>b{margin-bottom:4px;font-size:14px} .qcard .qbtn{min-height:48px} .qcard .sosGrid .btn{min-height:52px}
+  .qcard .qsend{position:sticky;bottom:0;box-shadow:0 0 0 6px var(--panel)}
+  .qsent{background:#10321f;border:1px solid #178a4a;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
+  #tabAnam>details{margin-top:12px;padding:12px} #tabAnam>details>summary{font-size:16px}
   .body .chip{padding:10px 4px;font-size:13px;text-align:center}
   .tq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
   .tq b{font-size:22px;color:var(--amber)}
@@ -144,7 +153,10 @@
   <!-- ANAMNESE -->
   <section id="tabAnam">
     <div class="banner" id="destBanner">Nenhum destino selecionado — escolha na aba Hospitais (ou envie mesmo assim).</div>
+    <div id="quickInfo"></div>
+    <button class="btn full" id="recBtn" style="display:none;width:100%;margin-top:8px" onclick="recoverAnam()">↩ Recuperar última ficha</button>
     <p class="muted">Nenhum campo é obrigatório. Marque o que conseguir e envie.</p>
+    <div data-quick></div>
 
     <h2>Identificação</h2>
     <label id="vitNomeLbl">Nome do policial</label>
@@ -154,19 +166,40 @@
       <input id="vitMat" autocomplete="off" placeholder="Ex.: Sd 1º Cl — 123.456-7" oninput="render()">
     </div>
 
-    <h2>Perfil</h2>
+    <h2>Vítima</h2>
     <div class="chips" data-g="sexo" data-single></div>
     <div class="chips" data-g="idade" data-single style="margin-top:8px"></div>
-    <div class="chips" data-g="peso" data-single style="margin-top:8px"></div>
-    <details style="margin-top:8px"><summary>Altura (opcional)</summary><div class="chips" data-g="altura" data-single style="margin-top:8px"></div></details>
 
+    <h2>Intervenções em cena</h2>
+    <div class="chips" data-g="interv"></div>
+    <div id="tqBox" style="display:none" class="card">
+      <div class="row"><div>⏱️ Torniquete aplicado às <b id="tqTime">--:--</b></div></div>
+      <div class="tq">
+        <button class="chip sm" onclick="tqAdj(-5)">−5 min</button>
+        <button class="chip sm" onclick="tqAdj(-10)">−10 min</button>
+        <button class="chip sm" onclick="tqAdj(-15)">−15 min</button>
+        <button class="chip sm" onclick="tqNow()">Agora</button>
+      </div>
+      <div class="chips" data-g="tqLocal" style="margin-top:8px"></div>
+      <div class="muted" id="tqElapsed"></div>
+    </div>
+
+    <h2>Observações</h2>
+    <div style="display:flex;gap:8px">
+      <textarea id="obs" placeholder="Digite ou toque no microfone e fale" oninput="render()"></textarea>
+      <button class="btn mic" id="micBtn" style="min-width:64px" onclick="toggleMic()">🎤</button>
+    </div>
+
+    <h2>Mais detalhes (se der tempo)</h2>
+    <details><summary>🎯 Mecanismo e local exato</summary>
     <h2>Mecanismo</h2>
     <div class="chips" data-g="mec"></div>
 
     <h2>Local da lesão</h2>
     <div class="body" id="bodyGrid"></div>
 
-    <h2>Checklist XABCDE</h2>
+    </details>
+    <details><summary>🩺 Checklist XABCDE</summary>
     <div class="xprog" id="xProg"></div>
     <p class="muted" style="margin:6px 0 0">Roteiro de apoio na ordem de prioridade. Siga o protocolo e o treinamento da corporação.</p>
 
@@ -185,53 +218,38 @@
     <div class="xstep" id="xs-E"><div class="xh"><span class="xl">E</span><div><b>Exposição e hipotermia</b><small>Expor e procurar outras lesões (costas, axilas, virilha); depois cobrir e aquecer.</small></div></div>
       <div class="chips" data-g="expo"></div></div>
 
-    <h2>Intervenções em cena</h2>
-    <div class="chips" data-g="interv"></div>
-    <div id="tqBox" style="display:none" class="card">
-      <div class="row"><div>⏱️ Torniquete aplicado às <b id="tqTime">--:--</b></div></div>
-      <div class="tq">
-        <button class="chip sm" onclick="tqAdj(-5)">−5 min</button>
-        <button class="chip sm" onclick="tqAdj(-10)">−10 min</button>
-        <button class="chip sm" onclick="tqAdj(-15)">−15 min</button>
-        <button class="chip sm" onclick="tqNow()">Agora</button>
-      </div>
-      <div class="chips" data-g="tqLocal" style="margin-top:8px"></div>
-      <div class="muted" id="tqElapsed"></div>
-    </div>
-
-    <h2>Dados médicos</h2>
+    </details>
+    <details><summary>💉 Saúde e peso</summary>
     <div class="chips" id="profileBtnBox"></div>
     <label>Tipo sanguíneo</label>
     <div class="chips" data-g="sangue" data-single></div>
     <label>Alergias / comorbidades / medicamentos</label>
     <input id="alerg" placeholder="Ex.: alergia a dipirona, hipertenso" oninput="render()">
 
-    <h2>Observações</h2>
-    <div style="display:flex;gap:8px">
-      <textarea id="obs" placeholder="Digite ou toque no microfone e fale" oninput="render()"></textarea>
-      <button class="btn mic" id="micBtn" style="min-width:64px" onclick="toggleMic()">🎤</button>
-    </div>
+    <label>Peso estimado</label>
+    <div class="chips" data-g="peso" data-single></div>
+    </details>
 
-    <div id="airBox" style="display:none">
-      <h2>🚁 Apoio aéreo</h2>
+    <details id="airBox" style="display:none"><summary>🚁 Preciso de aeronave</summary>
       <p class="muted">Ficha do heliponto de destino + posição da equipe (embarque) + quadro resumido, no padrão de coordenadas de aviação.</p>
       <div class="btns">
         <button class="btn blue" onclick="sendAir()">🚁 Enviar à aeronave</button>
         <button class="btn" onclick="copyAir()">Copiar p/ rádio</button>
       </div>
-    </div>
+    </details>
 
     <h2>Mensagem gerada</h2>
     <pre id="msgPreview"></pre>
     <div class="btns">
       <button class="btn green" onclick="sendWA('cepolc')">WhatsApp CEPOLC</button>
       <button class="btn green" onclick="sendWA('hosp')">WhatsApp Hospital</button>
+      <button class="btn full" onclick="resetAnam()">🆕 Nova vítima (limpar)</button>
+    </div>
+    <details><summary>Mais opções de envio</summary><div class="btns">
       <button class="btn blue" onclick="sendMail()">E-mail</button>
       <button class="btn" onclick="copyMsg()">Copiar texto</button>
-      <button class="btn amber" onclick="shareMsg()">Compartilhar…</button>
-      <button class="btn" onclick="resetAnam()">Nova ficha</button>
-      <button class="btn" id="recBtn" style="display:none" onclick="recoverAnam()">↩ Recuperar última ficha</button>
-    </div>
+      <button class="btn amber full" onclick="shareMsg()">Compartilhar…</button>
+    </div></details>
   </section>
 
   <!-- CONFIG -->
@@ -535,9 +553,9 @@ function renderHosp(){
 function pick(id){selected=db.find(h=>h.id===id);renderHosp();render()}
 function needCep(){if(!digits(cfg.cepTel)){showCepSetup(true);toast("Cadastre o telefone da CEPOLC");return false}log("ligar-cepolc");return true}
 function sosNearest(){
-  if(!pos){toast("SEM GPS: escolha o hospital pela lista");goTab("tabHosp");locate();return}
+  if(!pos){log("sos");locate();openQuick();return}
   const t=db.filter(h=>h.especialidades.includes("Trauma/Politrauma")&&(hStatus(h)||{}).s!=="Porta fechada").sort((a,b)=>road(a)-road(b))[0];
-  if(!t){toast("Nenhum hospital de trauma na base");return}
+  if(!t){toast("Nenhum hospital de trauma disponível na lista");openQuick();return}
   log("sos");sosIdx=0;openSos();
 }
 /* ---------- Contato rápido (SOS) ---------- */
@@ -547,6 +565,7 @@ function openSos(){
   const L=sosList(); if(!L.length){closeSos();return}
   const h=L[sosIdx%L.length]; pick(h.id);
   const e=eta(h), d=road(h), st=hStatus(h), hp=h.heliponto&&h.heliponto.possui, hasCep=!!digits(cfg.cepTel);
+  $("sosCard").className="card";
   $("sosCard").innerHTML=`
     <div class="sosHead"><div><small>🚨 SOS TRAUMA · ${sosIdx%L.length+1}º mais próximo</small><div class="hname">${esc(h.nome)}</div>
       <div style="color:#9aa;font-size:13px">📍 ${esc(h.end||"")}</div></div>
@@ -554,31 +573,75 @@ function openSos(){
     ${st?`<div class="sosNote">⚠️ Situação: ${esc(st.s)}</div>`:""}
     ${hp?`<div class="sosNote" style="color:#8cf">🚁 Tem heliponto</div>`:""}
     ${h.verificar?`<div class="sosNote" style="color:#9aa;font-weight:600">A confirmar: ${esc(h.verificar)}</div>`:""}
+    ${quickAt?`<div class="qsent">✅ Alerta aberto no WhatsApp às ${hhmm(new Date(quickAt))}</div>`:""}
     <div class="sosGrid">
+      <button class="btn red wide" onclick="openQuick()">⚡ ${quickAt?"Ver alerta enviado":"ALERTA RÁPIDO À CEPOLC"}</button>
       <a class="btn blue" href="${navUrl(h,"gmaps")}" target="_blank" onclick="log('sos-rota')">🗺️ Google Maps</a>
       <a class="btn blue" href="${navUrl(h,"waze")}" target="_blank" onclick="log('sos-rota')">🚗 Waze</a>
       ${h.tel?`<a class="btn green" href="${tel(h.tel)}" onclick="log('sos-ligar-hosp')">📞 Hospital</a>`:`<button class="btn" disabled>Hospital sem telefone</button>`}
       <a class="btn green" href="${hasCep?tel(cfg.cepTel):"#"}" onclick="${hasCep?"log('sos-ligar-cepolc')":"closeSos();return needCep()"}">📞 CEPOLC</a>
-      <button class="btn green wide" onclick="sendWA('cepolc')">💬 Pré-aviso à CEPOLC (WhatsApp)</button>
-      <button class="btn amber" onclick="closeSos();goTab('tabAnam')">📋 Preencher ficha</button>
+      <button class="btn amber" onclick="closeSos();goTab('tabAnam')">📋 Ficha completa</button>
       <button class="btn" onclick="${L.length>1?"sosIdx++;openSos()":""}" ${L.length>1?"":"disabled"}>Próximo hospital ›</button>
       <button class="btn wide" onclick="closeSos()">Fechar</button>
     </div>`;
   $("sosBox").style.display="flex";
 }
 function closeSos(){$("sosBox").style.display="none"}
+/* ---------- Alerta rápido: 4 toques, sem digitar ----------
+   Não limpa os dados: eles seguem para a ficha completa, enviada depois como complemento. */
+let quickAt=0; // horário em que o alerta rápido desta vítima foi aberto no WhatsApp
+function openQuick(edit){
+  const h=selected, e=h?eta(h):null, sent=quickAt&&!edit, hasCep=!!digits(cfg.cepTel);
+  $("sosCard").className="card qcard";
+  $("sosCard").innerHTML=`
+    <div class="sosHead"><div><small>⚡ ALERTA · ${mode.toUpperCase()}</small><div class="hname">${h?esc(h.nome):"Destino a definir"}</div></div>
+      ${e!=null?`<div class="sosEta">~${e} min</div>`:`<button class="chip sm" onclick="closeSos();goTab('tabHosp')">Escolher hospital</button>`}</div>
+    ${sent?`<div class="qsent">✅ <b>Alerta aberto no WhatsApp às ${hhmm(new Date(quickAt))}.</b><br>Confirme se você tocou em enviar lá. O que foi marcado já está na ficha completa.</div>
+    <div class="sosGrid">
+      <button class="btn amber wide" onclick="closeSos();goTab('tabAnam')">📋 Completar ficha</button>
+      <button class="btn" onclick="openQuick(true)">✏️ Corrigir / reenviar</button>
+      <button class="btn" onclick="if(confirm('Limpar os dados e começar outra vítima?')){clearAnam(true);openQuick()}">🆕 Nova vítima</button>`
+    :`<div data-quick>${quickHtml()}</div>
+    <div class="sosGrid">
+      <button class="btn green wide qsend" onclick="sendQuick()">💬 ENVIAR À CEPOLC</button>`}
+      <a class="btn green" href="${hasCep?tel(cfg.cepTel):"#"}" onclick="${hasCep?"log('sos-ligar-cepolc')":"closeSos();return needCep()"}">📞 Ligar CEPOLC</a>
+      <button class="btn" onclick="${pos&&sosList().length?"openSos()":"closeSos()"}">${pos&&sosList().length?"🗺️ Rota e contatos":"Fechar"}</button>
+    </div>`;
+  syncChips();$("sosBox").scrollTop=0;$("sosBox").style.display="flex";
+}
+function buildQuick(){
+  const L=[],ni="não informado",v=g=>(A[g]&&A[g].length)?A[g].join(", "):ni, sn=(g,s,n)=>v(g)===s?"SIM":v(g)===n?"NÃO":v(g);
+  const e=selected?eta(selected):null, vn=$("vitNome").value.trim();
+  L.push(`🚨 ALERTA ${quickAt?"CORRIGIDO":"RÁPIDO"}: ${mode==="Policial"?"POLICIAL FERIDO":"CIDADÃO FERIDO"} 🚨`);
+  L.push(`📍 Destino: ${selected?selected.nome:"a definir"}`);
+  if(e!=null) L.push(`⏱️ Chegada estimada: ~${e} min (às ${hhmm(new Date(Date.now()+e*60000))})`);
+  L.push(`🚓 Equipe: ${cfg.prefixo||"[prefixo]"}`);
+  if(vn) L.push(`👤 Nome: ${vn}`);
+  L.push("");
+  L.push(`• O que houve: ${v("mec")}`);
+  L.push(`• Onde: ${lesoes().join(", ")||ni}`);
+  L.push(`• Consciente: ${sn("avdi","Consciente","Inconsciente")}`);
+  L.push(`• Sangramento grave: ${sn("sang","Intenso/Ativo","Não grave")}`);
+  if(tqDate) L.push(`• Torniquete às ${hhmm(tqDate)}`);
+  if(cfg.track&&pos){L.push("");L.push(`🔗 Posição no envio: https://maps.google.com/?q=${pos.lat.toFixed(5)},${pos.lng.toFixed(5)}`)}
+  return L.join("\n");
+}
+function sendQuick(){
+  const n=digits(cfg.cepWa), url=(n?`https://wa.me/${n}`:"https://wa.me/")+`?text=${encodeURIComponent(buildQuick())}`;
+  if(!n) toast("WhatsApp da CEPOLC não cadastrado — escolha o contato");
+  log("alerta-rapido");quickAt=Date.now();render();window.open(url,"_blank");openQuick();
+}
 
 /* ---------- Anamnese ---------- */
 const G = {
   sexo:["Masculino","Feminino"],
   idade:["Criança","Adulto","Idoso"],
   peso:["<60 kg","60–80 kg","80–100 kg",">100 kg"],
-  altura:["<1,60 m","1,60–1,75 m","1,75–1,90 m",">1,90 m"],
-  mec:["PAF (arma de fogo)","Arma branca","Colisão/Atropelamento","Queda","Queimadura","Explosão","Agressão","Clínico/Mal súbito"],
-  avdi:["Alerta","Responde à voz","Responde à dor","Inconsciente"],
+  mec:["PAF (arma de fogo)","Arma branca","Colisão/Atropelamento","Queda","Queimadura","Explosão","Agressão","Clínico/Mal súbito","Outro"],
+  avdi:["Consciente","Alerta","Responde à voz","Responde à dor","Inconsciente"],
   resp:["Normal","Com dificuldade","Parada respiratória"],
-  sang:["Sem sangramento","Controlado","Intenso/Ativo"],
-  via:["Pérvia (livre)","Ruídos/obstrução","Sangue/vômito na boca","Lesão de face/pescoço","Cânula/via aérea"],
+  sang:["Sem sangramento","Não grave","Controlado","Intenso/Ativo"],
+  via:["Pérvia (livre)","Ruídos/obstrução","Sangue/vômito na boca","Lesão de face/pescoço"],
   torax:["Ferimento aberto no tórax","Tórax assimétrico","Resp. muito rápida","Resp. muito lenta"],
   circ:["Pulso radial presente","Só pulso carotídeo","Sem pulso","Pele fria/pálida/suada","Enchimento capilar > 2 s"],
   neuro:["Pupilas iguais","Pupilas desiguais","Não mexe braço/perna","Convulsão"],
@@ -588,13 +651,32 @@ const G = {
   sangue:["A+","A−","B+","B−","AB+","AB−","O+","O−","Não informado"]
 };
 const BODY=["Cabeça","Face","Pescoço","Tórax Dir.","Tórax Esq.","Costas","Abdome","Pelve","Glúteo","Braço Dir.","Braço Esq.","Mão","Perna Dir.","Perna Esq.","Pé"];
+/* As 4 perguntas do alerta rápido. Gravam nos mesmos campos da ficha completa. [título, campo, escolha única, [[rótulo, valor]…]] */
+const QUICK=[
+  ["O que houve?","mec",false,[["🔫 Tiro","PAF (arma de fogo)"],["🔪 Faca","Arma branca"],["🚗 Colisão","Colisão/Atropelamento"],["⬇️ Queda","Queda"],["Outro","Outro"]]],
+  ["Onde?","qloc",false,["Cabeça/pescoço","Tórax","Abdome","Costas","Braço","Perna"].map(v=>[v,v])],
+  ["Está consciente?","avdi",true,[["SIM","Consciente"],["NÃO","Inconsciente"]]],
+  ["Sangramento grave?","sang",true,[["SIM","Intenso/Ativo"],["NÃO","Não grave"]]]
+];
+/* Região do alerta rápido some da mensagem quando o local exato daquela região já foi marcado */
+const REGIAO={"Cabeça/pescoço":["Cabeça","Face","Pescoço"],"Tórax":["Tórax Dir.","Tórax Esq."],"Abdome":["Abdome"],"Costas":["Costas"],"Braço":["Braço Dir.","Braço Esq."],"Perna":["Perna Dir.","Perna Esq."]};
+function lesoes(){const l=A.local||[];return [...(A.qloc||[]).filter(r=>!REGIAO[r].some(x=>l.includes(x))),...l]}
+function quickHtml(){return QUICK.map(([t,g,one,ops])=>`<div class="qq"><b>${t}</b><div class="qgrid ${one?"two":""}">${ops.map(([r,v])=>`<button class="qbtn" data-q="${g}" data-v="${v}" ${one?"data-one":""} onclick="quickTap(this)">${r}</button>`).join("")}</div></div>`).join("")}
+function quickTap(el){const g=el.dataset.q,v=el.dataset.v,on=(A[g]||[]).includes(v);
+  A[g]=on?A[g].filter(x=>x!==v):el.hasAttribute("data-one")?[v]:[...(A[g]||[]),v];
+  if(navigator.vibrate) navigator.vibrate(15); syncChips();render()}
+function syncChips(){
+  document.querySelectorAll("[data-g] .chip").forEach(c=>c.classList.toggle("on",(A[c.parentElement.dataset.g]||[]).includes(c.dataset.v)));
+  document.querySelectorAll("[data-q]").forEach(c=>{const on=(A[c.dataset.q]||[]).includes(c.dataset.v);c.classList.toggle("on",on);c.setAttribute("aria-pressed",on)})}
 function buildChips(){
+  document.querySelectorAll("[data-quick]").forEach(b=>b.innerHTML=quickHtml());
   document.querySelectorAll("[data-g]").forEach(box=>{
     const g=box.dataset.g;A[g]=A[g]||[];
     box.innerHTML=G[g].map(v=>`<button class="chip ${A[g].includes(v)?"on":""}" onclick="chip('${g}',this)" data-v="${v}">${v}</button>`).join("");
   });
   A.local=A.local||[];
   $("bodyGrid").innerHTML=BODY.map(v=>`<button class="chip ${A.local.includes(v)?"on":""}" onclick="chip('local',this)" data-v="${v}">${v}</button>`).join("");
+  syncChips();
 }
 /* ---------- Checklist XABCDE ---------- */
 const XSTEPS=[["X","Hemorragia",["sang"]],["A","Via aérea",["via"]],["B","Respiração",["resp","torax"]],["C","Circulação",["circ"]],["D","Neurológico",["avdi","neuro"]],["E","Exposição",["expo"]]];
@@ -608,6 +690,7 @@ function chip(g,el){
   A[g]=A[g]||[];
   if(A[g].includes(v)) A[g]=A[g].filter(x=>x!==v); else A[g]=single?[v]:[...A[g],v];
   el.parentElement.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",A[g].includes(c.dataset.v)));
+  syncChips();
   if(g==="interv"&&v==="Torniquete"){ if(A.interv.includes("Torniquete")){tqNow();$("tqBox").style.display="block"} else {tqDate=null;$("tqBox").style.display="none"} }
   if(navigator.vibrate) navigator.vibrate(15);
   render();
@@ -632,7 +715,7 @@ function useProfile(){if(cfg.sangue)A.sangue=[cfg.sangue];$("alerg").value=cfg.a
 
 function buildMsg(){
   const L=[],j=a=>(a||[]).join(", ");
-  L.push(`🚨 ALERTA DE DESLOCAMENTO COM VÍTIMA 🚨`);
+  L.push(quickAt?`🚨 COMPLEMENTO DO ALERTA DAS ${hhmm(new Date(quickAt))} 🚨`:`🚨 ALERTA DE DESLOCAMENTO COM VÍTIMA 🚨`);
   if(selected){const e=eta(selected);L.push(`📍 Destino: ${selected.nome}`);L.push(`⏱️ Chegada estimada: ~${e??"?"} min (às ${e?hhmm(new Date(Date.now()+e*60000)):"?"})`)}
   else L.push(`📍 Destino: a definir`);
   L.push(`🚓 Equipe: ${cfg.prefixo||"[prefixo]"} | Vítima: ${mode}`);
@@ -640,10 +723,10 @@ function buildMsg(){
   if(vn||vm) L.push(`${mode==="Policial"?"👮 Policial ferido":"👤 Vítima"}: ${[vn,vm].filter(Boolean).join(" — ")}`);
   L.push(`🕒 Enviado às ${hhmm(new Date())}`);
   L.push("");L.push("📋 TRIAGEM RÁPIDA:");
-  const perfil=[j(A.sexo),j(A.idade),A.peso&&A.peso.length?"Peso est. "+j(A.peso):"",A.altura&&A.altura.length?"Alt. "+j(A.altura):""].filter(Boolean).join(" | ");
+  const perfil=[j(A.sexo),j(A.idade),A.peso&&A.peso.length?"Peso est. "+j(A.peso):""].filter(Boolean).join(" | ");
   if(perfil) L.push(`• Perfil: ${perfil}`);
   if(A.mec&&A.mec.length) L.push(`• Mecanismo: ${j(A.mec)}`);
-  if(A.local&&A.local.length) L.push(`• Lesões: ${j(A.local)}`);
+  if(lesoes().length) L.push(`• Lesões: ${j(lesoes())}`);
   const xl=XSTEPS.filter(([,,gs])=>xDone(gs)).map(([l,n,gs])=>`• ${l} ${n}: ${gs.map(g=>j(A[g])).filter(Boolean).join(", ")}`);
   if(xl.length){L.push("");L.push(`🩺 XABCDE (${xl.length}/6 avaliados):`);xl.forEach(x=>L.push(x))}
   if(A.interv&&A.interv.length){
@@ -673,7 +756,7 @@ function buildAirMsg(){
     L.push(`Elev.: ${hp.elevacao||"—"} | Peso máx.: ${hp.pesoMaxKg?hp.pesoMaxKg/1000+" t":"a confirmar"}${hp.dim?" | "+hp.dim:""}`);
     L.push(`Noturno: ${hp.noturno===true?(hp.noturnoTxt||"sim"):hp.noturno===false?"NÃO (só diurno)":"a confirmar"}${digits(hp.tel)?" | Balizamento: "+fmtTel(hp.tel):""}`);
   }
-  const q=[j(A.mec),A.avdi&&A.avdi.length?"AVDI: "+j(A.avdi):"",A.resp&&A.resp.length?"Resp.: "+j(A.resp):"",A.sang&&A.sang.length?"Sangr.: "+j(A.sang):"",A.peso&&A.peso.length?"Peso: "+j(A.peso):""].filter(Boolean);
+  const q=[j(A.mec),A.avdi&&A.avdi.length?"Consciência: "+j(A.avdi):"",A.resp&&A.resp.length?"Resp.: "+j(A.resp):"",A.sang&&A.sang.length?"Sangr.: "+j(A.sang):"",A.peso&&A.peso.length?"Peso: "+j(A.peso):""].filter(Boolean);
   if(q.length||tqDate){ L.push(""); L.push("📋 "+q.join(" | ")); if(tqDate) L.push(`⏱️ Torniquete às ${hhmm(tqDate)} (há ${Math.round((Date.now()-tqDate)/60000)} min)`); }
   return L.join("\n");
 }
@@ -685,14 +768,16 @@ function render(){
   if(selected){const e=eta(selected);$("destBanner").innerHTML=`🏥 <b>${esc(selected.nome)}</b> — ~${e??"?"} min • 📞 <a style="color:#fff" href="${tel(selected.tel)}">ligar hospital</a>`}
   if(tqDate){$("tqTime").textContent=hhmm(tqDate);$("tqElapsed").textContent=`Tempo de isquemia: ${Math.round((Date.now()-tqDate)/60000)} min`}
   $("msgPreview").textContent=buildMsg();
+  $("quickInfo").innerHTML=quickAt?`<div class="qsent">✅ Alerta rápido aberto no WhatsApp às ${hhmm(new Date(quickAt))}. Complete abaixo e envie como complemento.</div>`
+    :`<button class="btn red" style="width:100%;margin-top:8px" onclick="openQuick()">⚡ Alerta rápido (4 toques)</button>`;
   $("airBox").style.display = selected&&selected.heliponto&&selected.heliponto.possui ? "block" : "none";
   tqCheck(); saveDraft();
 }
 /* Ficha salva a cada toque: se o celular recarregar a página ao trocar de app, nada se perde */
-function saveDraft(){ SS("draft",{A,tq:tqDate?tqDate.getTime():null,tqLvl,obs:$("obs").value,alerg:$("alerg").value,nome:$("vitNome").value,mat:$("vitMat").value,sel:selected?selected.id:null,mode,t:Date.now()}) }
+function saveDraft(){ SS("draft",{A,qa:quickAt,tq:tqDate?tqDate.getTime():null,tqLvl,obs:$("obs").value,alerg:$("alerg").value,nome:$("vitNome").value,mat:$("vitMat").value,sel:selected?selected.id:null,mode,t:Date.now()}) }
 function loadDraft(){
   const d=LS("draft"); if(!d || Date.now()-d.t>12*3600e3) return false;
-  A=d.A||{}; tqDate=d.tq?new Date(d.tq):null; tqLvl=d.tqLvl||0; $("obs").value=d.obs||""; $("alerg").value=d.alerg||""; $("vitNome").value=d.nome||""; $("vitMat").value=d.mat||"";
+  A=d.A||{}; quickAt=d.qa||0; tqDate=d.tq?new Date(d.tq):null; tqLvl=d.tqLvl||0; $("obs").value=d.obs||""; $("alerg").value=d.alerg||""; $("vitNome").value=d.nome||""; $("vitMat").value=d.mat||"";
   selected=d.sel?db.find(h=>h.id===d.sel)||null:null; if(d.mode) setMode(d.mode);
   if(tqDate) $("tqBox").style.display="block";
   return Object.values(A).some(v=>v&&v.length)||!!tqDate||!!d.obs;
@@ -711,12 +796,13 @@ function sendMail(){
 }
 async function copyMsg(){try{await navigator.clipboard.writeText(buildMsg());toast("Copiado")}catch{toast("Não foi possível copiar")}}
 async function shareMsg(){if(navigator.share){try{await navigator.share({text:buildMsg()});log("share")}catch{}}else copyMsg()}
-function clearAnam(keepDest){A={};tqDate=null;tqLvl=0;if(!keepDest){selected=null;$("destBanner").textContent="Nenhum destino selecionado — escolha na aba Hospitais (ou envie mesmo assim).";renderHosp()}store.removeItem("rs_draft");$("vitNome").value="";$("vitMat").value="";$("obs").value="";$("alerg").value="";$("tqBox").style.display="none";if(typeof tqCheck==="function")tqCheck();buildChips();render()}
-function resetAnam(){if(!confirm("Limpar a ficha atual?"))return;clearAnam(false)}
+function clearAnam(keepDest){A={};quickAt=0;tqDate=null;tqLvl=0;if(!keepDest){selected=null;$("destBanner").textContent="Nenhum destino selecionado — escolha na aba Hospitais (ou envie mesmo assim).";renderHosp()}store.removeItem("rs_draft");$("vitNome").value="";$("vitMat").value="";$("obs").value="";$("alerg").value="";$("tqBox").style.display="none";if(typeof tqCheck==="function")tqCheck();buildChips();render()}
+function resetAnam(){if(!confirm("Limpar os dados e começar outra vítima?"))return;clearAnam(false)}
 /* Depois de enviar à CEPOLC, a ficha é limpa. Uma cópia fica 30 min só para "Recuperar", caso o envio não tenha saído. */
 function afterCepSend(){const d=LS("draft");if(d)SS("lastsent",Object.assign(d,{t:Date.now()}));clearAnam(true);showRecover();toast("Ficha enviada — formulário limpo")}
-function showRecover(){const d=LS("lastsent")||LS("unsent");const ok=d&&Date.now()-d.t<30*60e3;$("recBtn").style.display=ok?"flex":"none"}
-function recoverAnam(){const d=LS("lastsent")||LS("unsent");if(!d)return;SS("draft",d);loadDraft();buildChips();render();store.removeItem("rs_lastsent");store.removeItem("rs_unsent");showRecover();toast("Ficha recuperada")}
+function lastFicha(){return ["lastsent","unsent"].map(LS).filter(d=>d&&Date.now()-d.t<30*60e3).sort((a,b)=>b.t-a.t)[0]}
+function showRecover(){$("recBtn").style.display=lastFicha()?"flex":"none"}
+function recoverAnam(){const d=lastFicha();if(!d)return;SS("draft",d);loadDraft();buildChips();render();store.removeItem("rs_lastsent");store.removeItem("rs_unsent");showRecover();toast("Ficha recuperada")}
 
 /* ---------- Voz ---------- */
 let rec=null;
