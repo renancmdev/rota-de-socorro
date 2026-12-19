@@ -81,6 +81,9 @@
   .whorow{scrollbar-width:none} .whorow::-webkit-scrollbar{display:none}
   .qcard .whorow .qbtn{min-height:44px}
   .member{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel2);border-radius:10px;padding:6px 6px 6px 12px;margin-top:6px}
+  .trip{margin-top:8px;display:flex;align-items:center;gap:8px;background:#10321f;border:1px solid #178a4a;border-radius:12px;padding:6px 6px 6px 10px;font-size:13px}
+  .trip span{flex:1;min-width:0} .trip b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trip .btn{flex:none;min-height:46px;padding:8px 12px;font-size:14px}
   .qsent{background:#10321f;border:1px solid #178a4a;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
   #tabAnam>details{margin-top:12px;padding:12px} #tabAnam>details>summary{font-size:16px}
   .body .chip{padding:10px 4px;font-size:13px;text-align:center}
@@ -134,6 +137,7 @@
   <div class="gps"><span id="gpsTxt">📍 Localização não obtida</span><span style="display:flex;gap:6px"><button onclick="locate()">GPS ↻</button><button class="sosb" onclick="sosNearest()">🚨 SOS TRAUMA</button></span></div>
   <div class="alert" id="gpsAlert"></div>
   <div class="alert" id="tqBar" onclick="goTab('tabAnam')"></div>
+  <div id="tripBar"></div>
   <div class="cepset" id="cepSetup" style="display:none">
     <b>📞 Cadastre o telefone da CEPOLC</b>
     <small>Fica guardado só neste celular. Não vai para a internet.</small>
@@ -601,7 +605,8 @@ function openSos(){
       <a class="btn green" href="${hasCep?tel(cfg.cepTel):"#"}" onclick="${hasCep?"log('sos-ligar-cepolc')":"closeSos();return needCep()"}">📞 CEPOLC</a>
       <button class="btn amber" onclick="closeSos();goTab('tabAnam')">📋 Ficha completa</button>
       <button class="btn" onclick="${L.length>1?"sosIdx++;openSos()":""}" ${L.length>1?"":"disabled"}>Próximo hospital ›</button>
-      <button class="btn wide" onclick="closeSos()">Fechar</button>
+      <button class="btn green" onclick="arrive()">🏥 Cheguei ao hospital</button>
+      <button class="btn" onclick="closeSos()">Fechar</button>
     </div>`;
   $("sosBox").style.display="flex";
 }
@@ -628,6 +633,39 @@ function openQuick(edit){
     </div>`;
   syncChips();renderWho();$("sosBox").scrollTop=0;$("sosBox").style.display="flex";
 }
+/* ---------- Deslocamento e chegada ----------
+   Começa quando um alerta/ficha é aberto para a CEPOLC. Guarda só horários e hospital (sem nome nem dados clínicos),
+   resiste a recarregar a página e à limpeza da ficha, e expira em 6 h. */
+function getTrip(){const t=LS("trip");return t&&Date.now()-Math.max(t.at||0,t.arr||0)<6*3600e3?t:null}
+function tripStart(complement){const t=getTrip();if(complement&&t&&t.arr)return; /* complemento enviado já no hospital não reabre o deslocamento */
+  SS("trip",{at:complement&&t&&t.at?t.at:Date.now(),hosp:selected?selected.id:null,arr:0,modo:mode})}
+function hospById(id){return db.find(h=>h.id===id)||null}
+function renderTrip(){const t=getTrip(),b=$("tripBar");if(!t){b.innerHTML="";return}
+  const h=hospById(t.hosp);
+  b.innerHTML=t.arr?`<div class="trip"><span><b>${h?esc(h.nome):"Hospital"}</b>Chegada às ${hhmm(new Date(t.arr))}</span><button class="btn" onclick="askArrive()">Corrigir</button><button class="btn" onclick="endTrip()">Encerrar</button></div>`
+    :`<div class="trip"><span><b>${h?esc(h.nome):"Destino a definir"}</b>Em deslocamento desde ${hhmm(new Date(t.at))}</span><button class="btn green" onclick="arrive()">🏥 CHEGUEI</button></div>`}
+/* Um toque quando o hospital é certo; pergunta só se o destino mudou no app depois do alerta ou não foi definido */
+function arrive(){const t=getTrip(), open=t&&!t.arr?t:null, a=open?open.hosp:null, s=selected?selected.id:null;
+  if(open&&a&&(!s||s===a)) sendArrive(a); else if(!open&&s) sendArrive(s); else askArrive()}
+function askArrive(){const t=getTrip(), top=[t&&t.hosp,selected&&selected.id].filter(Boolean);
+  const l=[...db].sort((x,y)=>(top.includes(y.id)-top.includes(x.id))||(pos?road(x)-road(y):x.nome.localeCompare(y.nome)));
+  $("sosCard").className="card";
+  $("sosCard").innerHTML=`<div class="hname">Em qual hospital você chegou?</div><div class="sosGrid">${l.map(h=>`<button class="btn ${top.includes(h.id)?"green":""} wide" onclick="sendArrive('${esc(h.id)}')">${esc(h.nome)}</button>`).join("")}<button class="btn wide" onclick="closeSos()">Cancelar</button></div>`;
+  $("sosBox").scrollTop=0;$("sosBox").style.display="flex"}
+function buildArrive(t,fix){const h=hospById(t.hosp),L=[];
+  L.push(`🏥 ${fix?"CORREÇÃO — ":""}CHEGAMOS AO HOSPITAL`);
+  L.push(`📍 ${h?h.nome:"a informar"}`);
+  L.push(`🕒 Chegada às ${hhmm(new Date(t.arr))}${t.at?` (${Math.max(0,Math.round((t.arr-t.at)/60000))} min após o alerta)`:""}`);
+  L.push(`🚓 Equipe: ${cfg.prefixo||"[prefixo]"} | Vítima: ${t.modo}`);
+  return L.join("\n")}
+function sendArrive(id){const o=getTrip()||{at:0,arr:0,modo:mode}, fix=!!o.arr, t=Object.assign({},o,{hosp:id,arr:o.arr||Date.now()});
+  pick(id);SS("trip",t);log("cheguei");
+  const n=digits(cfg.cepWa);closeSos();renderTrip();
+  window.open((n?`https://wa.me/${n}`:"https://wa.me/")+`?text=${encodeURIComponent(buildArrive(t,fix))}`,"_blank");
+  toast(n?"Confirme o envio no WhatsApp":"WhatsApp da CEPOLC não cadastrado — escolha o contato")}
+function endTrip(){const d=LS("draft");if(!confirm("Encerrar a ocorrência e limpar a ficha?"))return;
+  if(d&&(Object.values(d.A||{}).some(v=>v&&v.length)||d.tq||d.obs||d.nome))SS("lastsent",Object.assign(d,{t:Date.now()}));
+  store.removeItem("rs_trip");clearAnam(false);showRecover();toast("Ocorrência encerrada")}
 function buildQuick(){
   const L=[],ni="não informado",v=g=>(A[g]&&A[g].length)?A[g].join(", "):ni, sn=(g,s,n)=>v(g)===s?"SIM":v(g)===n?"NÃO":v(g);
   const e=selected?eta(selected):null, vn=[$("vitNome").value.trim(),mode==="Policial"?$("vitMat").value.trim():""].filter(Boolean).join(" — ");
@@ -650,7 +688,7 @@ function buildQuick(){
 function sendQuick(){
   const n=digits(cfg.cepWa), url=(n?`https://wa.me/${n}`:"https://wa.me/")+`?text=${encodeURIComponent(buildQuick())}`;
   if(!n) toast("WhatsApp da CEPOLC não cadastrado — escolha o contato");
-  log("alerta-rapido");quickAt=Date.now();render();window.open(url,"_blank");openQuick();
+  log("alerta-rapido");tripStart(!!quickAt);quickAt=Date.now();render();window.open(url,"_blank");openQuick();
 }
 
 /* ---------- Anamnese ---------- */
@@ -800,7 +838,7 @@ function sendAir(){ const n=digits(cfg.airWa); log("aeronave"); window.open((n?`
 async function copyAir(){ try{await navigator.clipboard.writeText(buildAirMsg());toast("Copiado")}catch{toast("Não foi possível copiar")} }
 function render(){
   if(!$("msgPreview")) return;
-  xProg();
+  xProg();renderTrip();
   if(selected){const e=eta(selected);$("destBanner").innerHTML=`🏥 <b>${esc(selected.nome)}</b> — ~${e??"?"} min • 📞 <a style="color:#fff" href="${tel(selected.tel)}">ligar hospital</a>`}
   if(tqDate){$("tqTime").textContent=hhmm(tqDate);$("tqElapsed").textContent=`Tempo de isquemia: ${Math.round((Date.now()-tqDate)/60000)} min`}
   $("msgPreview").textContent=buildMsg();
@@ -823,12 +861,12 @@ function sendWA(who){
   const url=(n?`https://wa.me/${n}`:`https://wa.me/`)+`?text=${encodeURIComponent(buildMsg())}`;
   if(!n) toast(who==="cepolc"?"WhatsApp da CEPOLC não cadastrado — escolha o contato":"Hospital sem WhatsApp — escolha o contato");
   log("whatsapp-"+who);window.open(url,"_blank");
-  if(who==="cepolc") afterCepSend();
+  if(who==="cepolc"){tripStart(!!quickAt);afterCepSend()}
 }
 function sendMail(){
   const to=[cfg.cepMail,selected&&selected.email].filter(Boolean).join(",");
   log("email");location.href=`mailto:${to}?subject=${encodeURIComponent("ALERTA: deslocamento com vítima "+(cfg.prefixo||""))}&body=${encodeURIComponent(buildMsg())}`;
-  if(cfg.cepMail) afterCepSend();
+  if(cfg.cepMail){tripStart(!!quickAt);afterCepSend()}
 }
 async function copyMsg(){try{await navigator.clipboard.writeText(buildMsg());toast("Copiado")}catch{toast("Não foi possível copiar")}}
 async function shareMsg(){if(navigator.share){try{await navigator.share({text:buildMsg()});log("share")}catch{}}else copyMsg()}
@@ -880,7 +918,7 @@ async function unlock(){const ok=(await hashPin($("pinIn").value.trim()))===LS("
 function renderLog(){const l=LS("log")||[];$("logList").textContent=l.length?l.slice(-50).reverse().map(x=>`${new Date(x.t).toLocaleString("pt-BR")}  ${x.acao}${x.dest?"  → "+x.dest:""}  (${x.modo})`).join("\n"):"Nenhum registro."}
 async function copyLog(){try{await navigator.clipboard.writeText(JSON.stringify(LS("log")||[],null,1));toast("Registro copiado")}catch{toast("Não foi possível copiar")}}
 function clearLog(){if(!confirm("Apagar o registro de uso?"))return;store.removeItem("rs_log");renderLog()}
-function wipe(){if(!confirm("Apagar configurações, perfil, base e registros deste aparelho?"))return;["db","dbver","cfg","log","draft","hstatus","pin","lastsent","unsent"].forEach(k=>store.removeItem("rs_"+k));location.reload()}
+function wipe(){if(!confirm("Apagar configurações, perfil, base e registros deste aparelho?"))return;["db","dbver","cfg","log","draft","hstatus","pin","lastsent","unsent","trip"].forEach(k=>store.removeItem("rs_"+k));location.reload()}
 
 /* ---------- Cadastro do telefone da CEPOLC ---------- */
 function intlNum(s){let d=digits(s).replace(/^0+/,"");if(!d)return "";if(d.length<=9)d="31"+d;if(d.length<=11)d="55"+d;return d}
