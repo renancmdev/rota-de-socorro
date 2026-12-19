@@ -75,8 +75,12 @@
   .qbtn{background:var(--chip);color:var(--text);border:2px solid transparent;border-radius:12px;min-height:54px;padding:6px 4px;font-size:15px;font-weight:800;font-family:inherit}
   .qbtn.on{background:var(--red2);border-color:#fff;color:#fff}
   .qcard .hname{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font-size:15px}
-  .qcard .qq{margin-top:8px} .qcard .qq>b{margin-bottom:4px;font-size:14px} .qcard .qbtn{min-height:48px} .qcard .sosGrid .btn{min-height:52px}
-  .qcard .qsend{position:sticky;bottom:0;box-shadow:0 0 0 6px var(--panel)}
+  .qcard .qq{margin-top:8px} .qcard .qq>b{margin-bottom:4px;font-size:14px} .qcard .qbtn{min-height:46px} .qcard .sosGrid .btn{min-height:52px}
+  .qcard .qsend{width:100%;margin-top:12px;position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 6px var(--panel)}
+  .whorow{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px} .whorow .qbtn{flex:0 0 auto;max-width:60%;padding:6px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .whorow{scrollbar-width:none} .whorow::-webkit-scrollbar{display:none}
+  .qcard .whorow .qbtn{min-height:44px}
+  .member{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel2);border-radius:10px;padding:6px 6px 6px 12px;margin-top:6px}
   .qsent{background:#10321f;border:1px solid #178a4a;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
   #tabAnam>details{margin-top:12px;padding:12px} #tabAnam>details>summary{font-size:16px}
   .body .chip{padding:10px 4px;font-size:13px;text-align:center}
@@ -159,8 +163,9 @@
     <div data-quick></div>
 
     <h2>Identificação</h2>
+    <div data-who></div>
     <label id="vitNomeLbl">Nome do policial</label>
-    <input id="vitNome" autocapitalize="words" autocomplete="off" placeholder="Nome completo ou de guerra" oninput="render()">
+    <input id="vitNome" autocapitalize="words" autocomplete="off" placeholder="Nome completo ou de guerra" oninput="whoOff();render()">
     <div id="vitPolBox">
       <label>Posto/graduação e nº de polícia (opcional)</label>
       <input id="vitMat" autocomplete="off" placeholder="Ex.: Sd 1º Cl — 123.456-7" oninput="render()">
@@ -220,7 +225,6 @@
 
     </details>
     <details><summary>💉 Saúde e peso</summary>
-    <div class="chips" id="profileBtnBox"></div>
     <label>Tipo sanguíneo</label>
     <div class="chips" data-g="sangue" data-single></div>
     <label>Alergias / comorbidades / medicamentos</label>
@@ -254,7 +258,28 @@
 
   <!-- CONFIG -->
   <section id="tabCfg">
-    <h2>Equipe</h2>
+    <h2>Meus dados</h2>
+    <p class="muted">Ficam só neste celular. Só entram na mensagem quando alguém toca no seu nome em “Quem está ferido?”.</p>
+    <label>Nome</label>
+    <input id="cfgNome" autocapitalize="words" autocomplete="off" placeholder="Nome completo ou de guerra">
+    <label>Posto/graduação e nº de polícia</label>
+    <input id="cfgMat" autocomplete="off" placeholder="Ex.: Sd 1º Cl — 123.456-7">
+    <label>Tipo sanguíneo</label>
+    <select id="cfgSangue"><option value="">—</option><option>A+</option><option>A−</option><option>B+</option><option>B−</option><option>AB+</option><option>AB−</option><option>O+</option><option>O−</option></select>
+    <label>Alergias / comorbidades / medicamentos</label>
+    <input id="cfgAlerg" placeholder="Ex.: sem alergias conhecidas">
+    <div class="btns"><button class="btn red full" onclick="saveCfg()">Salvar meus dados</button></div>
+
+    <h2>Colegas da equipe</h2>
+    <p class="muted">Cadastre com o consentimento do colega. Guarda só nome e nº; os dados de saúde ficam no celular de cada um.</p>
+    <div id="teamList"></div>
+    <label>Nome do colega</label>
+    <input id="teamNome" autocapitalize="words" autocomplete="off" placeholder="Ex.: Souza">
+    <label>Posto/graduação e nº de polícia (opcional)</label>
+    <input id="teamMat" autocomplete="off" placeholder="Ex.: Cb — 123.456-7" onkeydown="if(event.key==='Enter')addTeam()">
+    <div class="btns"><button class="btn blue full" onclick="addTeam()">＋ Adicionar colega</button></div>
+
+    <h2>Viatura</h2>
     <label>Prefixo da viatura / equipe</label>
     <input id="cfgPrefixo" placeholder="Ex.: VTR 1234">
     <h2>CEPOLC</h2>
@@ -278,13 +303,6 @@
     <label>WhatsApp da tripulação/base aérea (com DDI, opcional)</label>
     <input id="cfgAirWa" inputmode="tel" placeholder="Em branco = escolher o contato na hora">
 
-    <h2>Perfil de saúde do policial (1 toque)</h2>
-    <p class="muted">Fica só neste aparelho. Nunca entra na mensagem sem você tocar em “Usar meu perfil”.</p>
-    <label>Tipo sanguíneo</label>
-    <select id="cfgSangue"><option value="">—</option><option>A+</option><option>A−</option><option>B+</option><option>B−</option><option>AB+</option><option>AB−</option><option>O+</option><option>O−</option></select>
-    <label>Alergias / comorbidades</label>
-    <input id="cfgAlerg" placeholder="Ex.: sem alergias conhecidas">
-
     <h2>Privacidade</h2>
     <label><input type="checkbox" id="cfgTrack" style="width:auto"> Incluir link de localização atual na mensagem</label>
 
@@ -300,7 +318,7 @@
       <button class="btn" onclick="setPin()">Definir PIN</button>
       <button class="btn" onclick="clearPin()">Remover PIN</button>
     </div>
-    <p class="muted">O PIN protege só esta tela (contatos, perfil de saúde e registros). Hospitais, rotas e anamnese continuam abertos para não atrasar o socorro.</p>
+    <p class="muted">O PIN protege só esta tela (contatos, meus dados, equipe e registros). Hospitais, rotas e anamnese continuam abertos para não atrasar o socorro.</p>
 
     <h2>Registro de uso</h2>
     <p class="muted">Só metadados: hora, ação, destino e tipo de vítima. Nenhum dado clínico.</p>
@@ -411,7 +429,7 @@ const LS = k => {try{return JSON.parse(store.getItem("rs_"+k) || "null")}catch(e
 const SS = (k,v) => {try{store.setItem("rs_"+k, JSON.stringify(v))}catch(e){}};
 const DB_VER="bh-2026-12e";
 let db = (LS("dbver")===DB_VER && LS("db")) || SAMPLE_DB;
-let cfg = Object.assign({prefixo:"",cepTel:"",cepWa:"",cepMail:"",vel:"",nav:"gmaps",sangue:"",alerg:"",track:false,osrm:false,airWa:""}, LS("cfg")||{});
+let cfg = Object.assign({nome:"",mat:"",equipe:[],prefixo:"",cepTel:"",cepWa:"",cepMail:"",vel:"",nav:"gmaps",sangue:"",alerg:"",track:false,osrm:false,airWa:""}, LS("cfg")||{});
 /* O telefone da CEPOLC não fica no código: é pedido na primeira abertura e guardado só neste aparelho */
 let pos = null, mode = "Policial", selected = null, specOn = new Set(), heliOnly = false;
 let A = {}; // seleções da anamnese
@@ -449,7 +467,8 @@ function tab(b){
 function goTab(id){tab(document.querySelector(`nav button[data-t="${id}"]`))}
 function setMode(m){mode=m;$("mPol").classList.toggle("on",m==="Policial");$("mCiv").classList.toggle("on",m!=="Policial");
   $("vitNomeLbl").textContent=m==="Policial"?"Nome do policial":"Nome da vítima (se souber)";$("vitPolBox").style.display=m==="Policial"?"block":"none";
-  renderProfileBtn();render()}
+  if(m!=="Policial"&&(A.who||[]).length){whoOff();$("vitNome").value="";$("vitMat").value=""}
+  renderWho();render()}
 
 /* ---------- GPS ----------
    Sem posição real o app NÃO inventa uma: mostra alerta vermelho e tenta de novo a cada 15 s. */
@@ -601,17 +620,18 @@ function openQuick(edit){
       <button class="btn amber wide" onclick="closeSos();goTab('tabAnam')">📋 Completar ficha</button>
       <button class="btn" onclick="openQuick(true)">✏️ Corrigir / reenviar</button>
       <button class="btn" onclick="if(confirm('Limpar os dados e começar outra vítima?')){clearAnam(true);openQuick()}">🆕 Nova vítima</button>`
-    :`<div data-quick>${quickHtml()}</div>
-    <div class="sosGrid">
-      <button class="btn green wide qsend" onclick="sendQuick()">💬 ENVIAR À CEPOLC</button>`}
+    :`<div data-who></div><div data-quick>${quickHtml()}</div>
+    <button class="btn green qsend" onclick="sendQuick()">💬 ENVIAR À CEPOLC</button>
+    <div class="sosGrid">`}
       <a class="btn green" href="${hasCep?tel(cfg.cepTel):"#"}" onclick="${hasCep?"log('sos-ligar-cepolc')":"closeSos();return needCep()"}">📞 Ligar CEPOLC</a>
       <button class="btn" onclick="${pos&&sosList().length?"openSos()":"closeSos()"}">${pos&&sosList().length?"🗺️ Rota e contatos":"Fechar"}</button>
     </div>`;
-  syncChips();$("sosBox").scrollTop=0;$("sosBox").style.display="flex";
+  syncChips();renderWho();$("sosBox").scrollTop=0;$("sosBox").style.display="flex";
 }
 function buildQuick(){
   const L=[],ni="não informado",v=g=>(A[g]&&A[g].length)?A[g].join(", "):ni, sn=(g,s,n)=>v(g)===s?"SIM":v(g)===n?"NÃO":v(g);
-  const e=selected?eta(selected):null, vn=$("vitNome").value.trim();
+  const e=selected?eta(selected):null, vn=[$("vitNome").value.trim(),mode==="Policial"?$("vitMat").value.trim():""].filter(Boolean).join(" — ");
+  const sd=[A.sangue&&A.sangue.length?"Tipo "+A.sangue.join(", "):"",$("alerg").value.trim()].filter(Boolean).join(" | ");
   L.push(`🚨 ALERTA ${quickAt?"CORRIGIDO":"RÁPIDO"}: ${mode==="Policial"?"POLICIAL FERIDO":"CIDADÃO FERIDO"} 🚨`);
   L.push(`📍 Destino: ${selected?selected.nome:"a definir"}`);
   if(e!=null) L.push(`⏱️ Chegada estimada: ~${e} min (às ${hhmm(new Date(Date.now()+e*60000))})`);
@@ -623,6 +643,7 @@ function buildQuick(){
   L.push(`• Consciente: ${sn("avdi","Consciente","Inconsciente")}`);
   L.push(`• Sangramento grave: ${sn("sang","Intenso/Ativo","Não grave")}`);
   if(tqDate) L.push(`• Torniquete às ${hhmm(tqDate)}`);
+  if(sd) L.push(`• Saúde: ${sd}`);
   if(cfg.track&&pos){L.push("");L.push(`🔗 Posição no envio: https://maps.google.com/?q=${pos.lat.toFixed(5)},${pos.lng.toFixed(5)}`)}
   return L.join("\n");
 }
@@ -676,7 +697,7 @@ function buildChips(){
   });
   A.local=A.local||[];
   $("bodyGrid").innerHTML=BODY.map(v=>`<button class="chip ${A.local.includes(v)?"on":""}" onclick="chip('local',this)" data-v="${v}">${v}</button>`).join("");
-  syncChips();
+  syncChips();renderWho();
 }
 /* ---------- Checklist XABCDE ---------- */
 const XSTEPS=[["X","Hemorragia",["sang"]],["A","Via aérea",["via"]],["B","Respiração",["resp","torax"]],["C","Circulação",["circ"]],["D","Neurológico",["avdi","neuro"]],["E","Exposição",["expo"]]];
@@ -708,10 +729,25 @@ function tqCheck(){
   if(lvl>tqLvl){ if(navigator.vibrate) navigator.vibrate([400,200,400,200,400]); toast(lvl===2?"Torniquete passou de 2 horas":"Torniquete passou de 1 hora"); }
   tqLvl=lvl;
 }
-function renderProfileBtn(){
-  $("profileBtnBox").innerHTML=(mode==="Policial"&&(cfg.sangue||cfg.alerg))?`<button class="chip sm" onclick="useProfile()">👤 Usar meu perfil de saúde (${esc(cfg.sangue||"—")})</button>`:"";
-}
-function useProfile(){if(cfg.sangue)A.sangue=[cfg.sangue];$("alerg").value=cfg.alerg||"";buildChips();render();toast("Perfil aplicado")}
+/* ---------- Quem está ferido? (dados salvos) ----------
+   A.who guarda quem foi tocado: "eu" ou "c:<nome>". Ao trocar de pessoa, nome e saúde do anterior saem,
+   para nunca mandar o tipo sanguíneo de um no nome de outro. */
+function whoList(){const l=[]; if(cfg.nome||cfg.mat||cfg.sangue||cfg.alerg) l.push({k:"eu",r:"👤 Eu"+(cfg.nome?` (${cfg.nome})`:""),nome:cfg.nome||"",mat:cfg.mat||""});
+  return l.concat((cfg.equipe||[]).map(c=>({k:"c:"+c.nome,r:c.nome,nome:c.nome,mat:c.mat||""})))}
+function renderWho(){const l=mode==="Policial"?whoList():[], at=(A.who||[])[0];
+  document.querySelectorAll("[data-who]").forEach(b=>{const x=b.querySelector(".whorow"),pos=x?x.scrollLeft:0;
+    b.innerHTML=l.length?`<div class="qq"><b>Quem está ferido?</b><div class="whorow">${l.map((c,i)=>`<button class="qbtn ${c.k===at?"on":""}" aria-pressed="${c.k===at}" onclick="pickWho(${i})">${esc(c.r)}</button>`).join("")}</div></div>`:"";
+    if(x&&l.length) b.querySelector(".whorow").scrollLeft=pos})}
+function whoOff(){const w=(A.who||[])[0]; if(!w) return; if(w==="eu"){A.sangue=[];$("alerg").value=""} $("vitMat").value=""; A.who=[]; syncChips(); renderWho()}
+function pickWho(i){const c=whoList()[i], same=(A.who||[])[0]===c.k; whoOff(); $("vitNome").value="";$("vitMat").value="";
+  if(!same){A.who=[c.k];$("vitNome").value=c.nome;$("vitMat").value=c.mat; if(c.k==="eu"){A.sangue=cfg.sangue?[cfg.sangue]:[];$("alerg").value=cfg.alerg||""}}
+  if(navigator.vibrate) navigator.vibrate(15); syncChips();renderWho();render()}
+function renderTeam(){const l=cfg.equipe||[];$("teamList").innerHTML=l.length?l.map((c,i)=>`<div class="member"><span><b>${esc(c.nome)}</b>${c.mat?` <small class="muted">${esc(c.mat)}</small>`:""}</span><button class="chip sm" aria-label="Remover ${esc(c.nome)}" onclick="delTeam(${i})">✕</button></div>`).join(""):'<p class="muted">Nenhum colega cadastrado.</p>'}
+function saveTeam(l){cfg.equipe=l;SS("cfg",cfg);renderTeam();renderWho()}
+function addTeam(){const nome=$("teamNome").value.trim(),mat=$("teamMat").value.trim(),l=cfg.equipe||[];
+  if(!nome){toast("Digite o nome do colega");return} if(l.some(c=>c.nome.toLowerCase()===nome.toLowerCase())){toast("Esse nome já está na equipe");return}
+  saveTeam([...l,{nome,mat}]);$("teamNome").value="";$("teamMat").value="";toast("Colega adicionado")}
+function delTeam(i){const c=cfg.equipe[i];if(!confirm(`Remover ${c.nome} da equipe?`))return;saveTeam(cfg.equipe.filter((_,x)=>x!==i))}
 
 function buildMsg(){
   const L=[],j=a=>(a||[]).join(", ");
@@ -820,9 +856,9 @@ function toggleMic(){
 function log(acao){const l=LS("log")||[];l.push({t:new Date().toISOString(),acao,dest:selected?selected.id:null,modo:mode});SS("log",l.slice(-200))}
 
 /* ---------- Config ---------- */
-const CF={prefixo:"cfgPrefixo",cepTel:"cfgCepTel",cepWa:"cfgCepWa",cepMail:"cfgCepMail",vel:"cfgVel",nav:"cfgNav",sangue:"cfgSangue",alerg:"cfgAlerg",airWa:"cfgAirWa"};
-function loadCfg(){for(const k in CF)$(CF[k]).value=cfg[k]||"";$("cfgTrack").checked=!!cfg.track;$("cfgOsrm").checked=!!cfg.osrm}
-function saveCfg(){setTimeout(()=>showCepSetup(),0);for(const k in CF)cfg[k]=$(CF[k]).value.trim();cfg.track=$("cfgTrack").checked;const was=cfg.osrm;cfg.osrm=$("cfgOsrm").checked;if(cfg.osrm&&!was)routeEta(true);SS("cfg",cfg);renderProfileBtn();renderHosp();render();toast("Configurações salvas")}
+const CF={nome:"cfgNome",mat:"cfgMat",prefixo:"cfgPrefixo",cepTel:"cfgCepTel",cepWa:"cfgCepWa",cepMail:"cfgCepMail",vel:"cfgVel",nav:"cfgNav",sangue:"cfgSangue",alerg:"cfgAlerg",airWa:"cfgAirWa"};
+function loadCfg(){for(const k in CF)$(CF[k]).value=cfg[k]||"";$("cfgTrack").checked=!!cfg.track;$("cfgOsrm").checked=!!cfg.osrm;renderTeam()}
+function saveCfg(){setTimeout(()=>showCepSetup(),0);for(const k in CF)cfg[k]=$(CF[k]).value.trim();cfg.track=$("cfgTrack").checked;const was=cfg.osrm;cfg.osrm=$("cfgOsrm").checked;if(cfg.osrm&&!was)routeEta(true);SS("cfg",cfg);renderWho();renderHosp();render();toast("Configurações salvas")}
 function exportDb(){$("dbJson").value=JSON.stringify(db,null,2)}
 function importDb(){
   try{const d=JSON.parse($("dbJson").value);if(!Array.isArray(d))throw 0;
@@ -856,7 +892,7 @@ function skipCepSetup(){window._cepskip=1;try{sessionStorage.setItem("rs_cepskip
 
 /* ---------- Init ---------- */
 (function(){const d=LS("draft");if(d&&(Object.values(d.A||{}).some(v=>v&&v.length)||d.tq||d.obs||d.nome))SS("unsent",d);store.removeItem("rs_draft")})();
-renderSpecFilter();buildChips();loadCfg();renderProfileBtn();renderHosp();render();locate();showCepSetup();
+renderSpecFilter();buildChips();loadCfg();renderWho();renderHosp();render();locate();showCepSetup();
 showRecover();
 setInterval(()=>{render();gpsUI();if(document.querySelector("#tabCfg.on")&&pinOn()&&Date.now()>unlockedUntil)goTab("tabHosp")},30000);
 window.addEventListener("online",()=>routeEta(true));
