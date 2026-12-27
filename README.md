@@ -10,6 +10,7 @@ por WhatsApp/e-mail.
 - Alerta rápido à CEPOLC: 4 perguntas por toque, sem digitar; os dados seguem para a ficha completa, enviada depois como complemento
 - Dados do policial e nomes da equipe salvos só no aparelho; um toque em "Quem está ferido?" preenche a identificação
 - Botão "Cheguei": avisa a CEPOLC da chegada, com hospital, horário e tempo desde o alerta
+- Aviso à chefia e à equipe (cadastradas em lote, só no aparelho): SMS para todos, grupo do WhatsApp ou um a um, sem dados clínicos
 - Ficha de anamnese salva a cada toque (sobrevive a recarregar a página ao trocar de app)
 - Funciona sem internet e pode ser instalado na tela inicial (service worker + manifest)
 - Alerta de torniquete em 60 e 120 min, com vibração, visível em todas as telas

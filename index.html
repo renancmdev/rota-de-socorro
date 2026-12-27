@@ -44,6 +44,9 @@
   .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
   .tag{font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px 7px;color:var(--muted)}
   .tag.acc{color:#fff;font-weight:700}
+  #loteChefia,#loteEquipe{margin-top:8px}
+  .avb{display:flex;gap:6px}.avb .btn{min-width:52px;min-height:48px;padding:8px}
+  .avmsg{white-space:pre-wrap;font-size:13px;margin:8px 0}
   .tag.heli{background:#10324a;border-color:var(--blue);color:#cfe9ff}
   .tag.heli.off{background:#3a2a0a;border-color:var(--amber);color:#ffe2a6}
   .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
@@ -150,6 +153,7 @@
 <main>
   <!-- HOSPITAIS -->
   <section id="tabHosp" class="on">
+    <button class="btn" id="avisoSetup" style="display:none;width:100%;margin-top:10px;border-color:var(--amber)" onclick="goAvisoCfg()">👥 Cadastre sua chefia e equipe</button>
     <h2>Filtrar por especialidade</h2>
     <div class="chips" id="specFilter"></div>
     <div class="chips" style="margin-top:8px">
@@ -251,7 +255,7 @@
     <pre id="msgPreview"></pre>
     <div class="btns">
       <button class="btn green" onclick="sendWA('cepolc')">WhatsApp CEPOLC</button>
-      <button class="btn green" onclick="sendWA('hosp')">WhatsApp Hospital</button>
+      <button class="btn amber" onclick="openAviso()">👥 Chefia e equipe</button>
       <button class="btn full" onclick="resetAnam()">🆕 Nova vítima (limpar)</button>
     </div>
     <details><summary>Mais opções de envio</summary><div class="btns">
@@ -275,14 +279,18 @@
     <input id="cfgAlerg" placeholder="Ex.: sem alergias conhecidas">
     <div class="btns"><button class="btn red full" onclick="saveCfg()">Salvar meus dados</button></div>
 
-    <h2>Colegas da equipe</h2>
-    <p class="muted">Cadastre com o consentimento do colega. Guarda só nome e nº; os dados de saúde ficam no celular de cada um.</p>
+    <h2 id="avisoCfg">Chefia e equipe</h2>
+    <p class="muted">Cadastre todos de uma vez, <b>um por linha</b>: nome; telefone; nº de polícia (opcional). Fica só neste celular. Cadastre com o consentimento de cada um.</p>
+    <label>Chefia imediata</label>
+    <div id="chefiaList"></div>
+    <textarea id="loteChefia" autocomplete="off" placeholder="Del. Ana; 31 90000-0001"></textarea>
+    <button class="btn agenda" style="display:none;width:100%;margin-top:8px" onclick="agenda('loteChefia')">📇 Escolher na agenda</button>
+    <label>Equipe</label>
     <div id="teamList"></div>
-    <label>Nome do colega</label>
-    <input id="teamNome" autocapitalize="words" autocomplete="off" placeholder="Ex.: Souza">
-    <label>Posto/graduação e nº de polícia (opcional)</label>
-    <input id="teamMat" autocomplete="off" placeholder="Ex.: Cb — 123.456-7" onkeydown="if(event.key==='Enter')addTeam()">
-    <div class="btns"><button class="btn blue full" onclick="addTeam()">＋ Adicionar colega</button></div>
+    <textarea id="loteEquipe" autocomplete="off" placeholder="Souza; 31 90000-0002; 123.456-7&#10;Lima; 31 90000-0003"></textarea>
+    <button class="btn agenda" style="display:none;width:100%;margin-top:8px" onclick="agenda('loteEquipe')">📇 Escolher na agenda</button>
+    <p class="muted" id="loteMsg"></p>
+    <div class="btns"><button class="btn red full" onclick="saveLote()">Salvar chefia e equipe</button></div>
 
     <h2>Viatura</h2>
     <label>Prefixo da viatura / equipe</label>
@@ -562,7 +570,7 @@ const LS = k => {try{return JSON.parse(store.getItem("rs_"+k) || "null")}catch(e
 const SS = (k,v) => {try{store.setItem("rs_"+k, JSON.stringify(v))}catch(e){}};
 const DB_VER="rmbh-2026-12f";
 let db = (LS("dbver")===DB_VER && LS("db")) || SAMPLE_DB;
-let cfg = Object.assign({nome:"",mat:"",equipe:[],prefixo:"",cepTel:"",cepWa:"",cepMail:"",vel:"",nav:"gmaps",sangue:"",alerg:"",track:false,osrm:false,airWa:""}, LS("cfg")||{});
+let cfg = Object.assign({nome:"",mat:"",chefia:[],equipe:[],prefixo:"",cepTel:"",cepWa:"",cepMail:"",vel:"",nav:"gmaps",sangue:"",alerg:"",track:false,osrm:false,airWa:""}, LS("cfg")||{});
 /* O telefone da CEPOLC não fica no código: é pedido na primeira abertura e guardado só neste aparelho */
 let pos = null, mode = "Policial", selected = null, specOn = new Set(), heliOnly = false;
 let A = {}; // seleções da anamnese
@@ -701,7 +709,7 @@ function renderHosp(){
         <a class="btn blue" href="${navUrl(h,"waze")}" target="_blank" rel="noopener" onclick="pick('${h.id}')">🚗 Waze</a>
         ${digits(h.tel)?`<a class="btn green" href="${tel(h.tel)}">📞 Hospital</a>`:`<button class="btn" onclick="toast('Telefone deste hospital não cadastrado')">📞 sem número</button>`}
         <a class="btn green" href="${tel(cfg.cepTel)}" onclick="return needCep()">📞 CEPOLC</a>
-        <button class="btn amber full" onclick="pick('${h.id}');goTab('tabAnam')">📋 Selecionar destino e enviar pré-aviso</button>
+        <button class="btn amber full" onclick="pick('${h.id}');openAviso()">👥 Avisar chefia e equipe</button>
       </div></div>`;
   }).join("")+(full.length>LIST_N?`<button class="btn full" style="width:100%;margin:4px 0 12px" onclick="listAll=!listAll;renderHosp()">${listAll?"Mostrar menos":`Mostrar todos os ${full.length} hospitais`}</button>`:"");
 }
@@ -755,9 +763,10 @@ function openQuick(edit){
       ${e!=null?`<div class="sosEta">~${e} min</div>`:`<button class="chip sm" onclick="closeSos();goTab('tabHosp')">Escolher hospital</button>`}</div>
     ${sent?`<div class="qsent">✅ <b>Alerta aberto no WhatsApp às ${hhmm(new Date(quickAt))}.</b><br>Confirme se você tocou em enviar lá. O que foi marcado já está na ficha completa.</div>
     <div class="sosGrid">
-      <button class="btn amber wide" onclick="closeSos();goTab('tabAnam')">📋 Completar ficha</button>
+      <button class="btn amber wide" onclick="openAviso()">👥 Avisar chefia e equipe</button>
+      <button class="btn wide" onclick="closeSos();goTab('tabAnam')">📋 Completar ficha</button>
       <button class="btn" onclick="openQuick(true)">✏️ Corrigir / reenviar</button>
-      <button class="btn" onclick="if(confirm('Limpar os dados e começar outra vítima?')){clearAnam(true);openQuick()}">🆕 Nova vítima</button>`
+      <button class="btn" onclick="if(confirm('Limpar os dados e começar outra vítima?')){clearAviso();clearAnam(true);openQuick()}">🆕 Nova vítima</button>`
     :`<div data-who></div><div data-quick>${quickHtml()}</div>
     <button class="btn green qsend" onclick="sendQuick()">💬 ENVIAR À CEPOLC</button>
     <div class="sosGrid">`}
@@ -798,7 +807,7 @@ function sendArrive(id){const o=getTrip()||{at:0,arr:0,modo:mode}, fix=!!o.arr, 
   toast(n?"Confirme o envio no WhatsApp":"WhatsApp da CEPOLC não cadastrado — escolha o contato")}
 function endTrip(){const d=LS("draft");if(!confirm("Encerrar a ocorrência e limpar a ficha?"))return;
   if(d&&(Object.values(d.A||{}).some(v=>v&&v.length)||d.tq||d.obs||d.nome))SS("lastsent",Object.assign(d,{t:Date.now()}));
-  store.removeItem("rs_trip");clearAnam(false);showRecover();toast("Ocorrência encerrada")}
+  store.removeItem("rs_trip");clearAviso();clearAnam(false);showRecover();toast("Ocorrência encerrada")}
 function buildQuick(){
   const L=[],ni="não informado",v=g=>(A[g]&&A[g].length)?A[g].join(", "):ni, sn=(g,s,n)=>v(g)===s?"SIM":v(g)===n?"NÃO":v(g);
   const e=selected?eta(selected):null, vn=[$("vitNome").value.trim(),mode==="Policial"?$("vitMat").value.trim():""].filter(Boolean).join(" — ");
@@ -913,12 +922,71 @@ function whoOff(){const w=(A.who||[])[0]; if(!w) return; if(w==="eu"){A.sangue=[
 function pickWho(i){const c=whoList()[i], same=(A.who||[])[0]===c.k; whoOff(); $("vitNome").value="";$("vitMat").value="";
   if(!same){A.who=[c.k];$("vitNome").value=c.nome;$("vitMat").value=c.mat; if(c.k==="eu"){A.sangue=cfg.sangue?[cfg.sangue]:[];$("alerg").value=cfg.alerg||""}}
   if(navigator.vibrate) navigator.vibrate(15); syncChips();renderWho();render()}
-function renderTeam(){const l=cfg.equipe||[];$("teamList").innerHTML=l.length?l.map((c,i)=>`<div class="member"><span><b>${esc(c.nome)}</b>${c.mat?` <small class="muted">${esc(c.mat)}</small>`:""}</span><button class="chip sm" aria-label="Remover ${esc(c.nome)}" onclick="delTeam(${i})">✕</button></div>`).join(""):'<p class="muted">Nenhum colega cadastrado.</p>'}
-function saveTeam(l){cfg.equipe=l;SS("cfg",cfg);renderTeam();renderWho()}
-function addTeam(){const nome=$("teamNome").value.trim(),mat=$("teamMat").value.trim(),l=cfg.equipe||[];
-  if(!nome){toast("Digite o nome do colega");return} if(l.some(c=>c.nome.toLowerCase()===nome.toLowerCase())){toast("Esse nome já está na equipe");return}
-  saveTeam([...l,{nome,mat}]);$("teamNome").value="";$("teamMat").value="";toast("Colega adicionado")}
-function delTeam(i){const c=cfg.equipe[i];if(!confirm(`Remover ${c.nome} da equipe?`))return;saveTeam(cfg.equipe.filter((_,x)=>x!==i))}
+/* ---------- Chefia e equipe: cadastro em lote ----------
+   cfg.chefia e cfg.equipe = [{nome,mat,tel}], só no aparelho. A equipe também alimenta "Quem está ferido?". */
+function memberRow(k,c,i){return `<div class="member"><span><b>${esc(c.nome)}</b><br><small class="muted">${c.tel?esc(fmtTel(digits(c.tel).replace(/^55(?=\d{10,11}$)/,""))):"⚠️ sem telefone: não recebe aviso"}${c.mat?" • "+esc(c.mat):""}</small></span><button class="chip sm" aria-label="Remover ${esc(c.nome)}" onclick="delTeam('${k}',${i})">✕</button></div>`}
+function renderTeam(){for(const [k,id,v] of [["chefia","chefiaList","Nenhuma chefia cadastrada."],["equipe","teamList","Nenhum colega cadastrado."]]){
+    const l=cfg[k]||[];$(id).innerHTML=l.length?l.map((c,i)=>memberRow(k,c,i)).join(""):`<p class="muted">${v}</p>`}
+  $("avisoSetup").style.display=avisoList().length?"none":"flex"}
+function delTeam(k,i){const c=cfg[k][i];if(!confirm(`Remover ${c.nome}?`))return;cfg[k]=cfg[k].filter((_,x)=>x!==i);SS("cfg",cfg);renderTeam();renderWho()}
+/* Uma linha = uma pessoa. Aceita ; , | ou tabulação (cópia de planilha), em qualquer ordem depois do nome; ou só "Nome telefone". */
+function parseLinha(t){
+  const full=/^\+?\s*(?:55[\s.-]*)?\(?0?[1-9]\d\)?[\s.-]*(?:9[\s.-]?)?\d{4}[\s.-]?\d{4}$/, curto=/^(?:9[\s.-]?\d{4}[\s.-]?\d{4}|[2-9]\d{3}-\d{4})$/;
+  let p=t.split(/[;,|\t]/).map(x=>x.trim()).filter(Boolean);
+  if(p.length===1){const m=t.match(/^(.*?[^\d\s(+-])[\s:–-]+(\+?[\d(][\d\s().-]{7,}\d)$/);if(m)p=[m[1].trim(),m[2].trim()]}
+  let i=p.findIndex((x,n)=>n&&full.test(x)); if(i<0) i=p.findIndex((x,n)=>n&&curto.test(x));
+  const tel=i>0?intlNum(p[i]):"", resto=p.filter((_,n)=>n&&n!==i);
+  return {nome:p[0]||"",tel,mat:resto.join(" "),ruim:!p[0]||/^[\d\s().+-]+$/.test(p[0])||(!tel&&resto.some(x=>digits(x).length>8))}}
+function saveLote(){let n=0,falta=[];
+  for(const [k,id] of [["chefia","loteChefia"],["equipe","loteEquipe"]]){
+    const l=[...(cfg[k]||[])],erro=[];
+    $(id).value.split("\n").map(x=>x.trim()).filter(Boolean).forEach(t=>{const c=parseLinha(t);
+      if(c.ruim||(k==="chefia"&&!c.tel)){erro.push(t);return}
+      const i=l.findIndex(x=>x.nome.toLowerCase()===c.nome.toLowerCase()), novo={nome:c.nome,mat:c.mat||(i<0?"":l[i].mat||""),tel:c.tel||(i<0?"":l[i].tel||"")};
+      if(i<0)l.push(novo);else l[i]=novo; n++});
+    cfg[k]=l;$(id).value=erro.join("\n");falta.push(...erro)}
+  if(!n&&!falta.length){toast("Escreva ao menos um contato");return}
+  SS("cfg",cfg);renderTeam();renderWho();if(n)log("contatos-cadastrados");
+  $("loteMsg").textContent=falta.length?`⚠️ ${falta.length} linha(s) não salva(s), ainda no campo: confira o nome e o telefone com DDD.`:"";
+  toast(n?`${n} contato(s) salvo(s)`:"Confira o telefone das linhas")}
+/* Agenda do celular: só existe em alguns navegadores (Chrome no Android). Preenche o campo para conferência antes de salvar. */
+async function agenda(id){try{const l=await navigator.contacts.select(["name","tel"],{multiple:true});
+    const t=l.filter(c=>c.name&&c.name[0]&&c.tel&&c.tel[0]).map(c=>`${c.name[0].replace(/[;,|\t\n]/g," ")}; ${c.tel[0]}`).join("\n");
+    if(t)$(id).value=[$(id).value.trim(),t].filter(Boolean).join("\n")}catch{toast("Não foi possível abrir a agenda")}}
+function goAvisoCfg(){closeSos();goTab("tabCfg");if($("tabCfg").classList.contains("on")){const h=document.querySelector("header");window.scrollTo(0,$("avisoCfg").getBoundingClientRect().top+scrollY-h.offsetHeight-8)}}
+/* ---------- Aviso à chefia e equipe ----------
+   Mensagem curta, sem dados clínicos. O WhatsApp abre uma conversa por link; para todos de uma vez: grupo ou SMS. */
+function avisoList(){return [...(cfg.chefia||[]).map(c=>({...c,ch:true})),...(cfg.equipe||[])].filter(c=>digits(c.tel))}
+function getAvisos(){const a=LS("avisos");return a&&Date.now()-a.t<6*3600e3?a.s:{}}
+function markAviso(l){const s=getAvisos();l.forEach(x=>s[x]=Date.now());SS("avisos",{t:Date.now(),s})}
+function clearAviso(){store.removeItem("rs_avisos")}
+function buildAviso(){
+  const t=getTrip(), h=selected||(t&&hospById(t.hosp)), ch=t&&t.arr&&h&&h.id===t.hosp, e=h&&!ch?eta(h):null, L=[];
+  const vn=mode==="Policial"?[$("vitNome").value.trim(),$("vitMat").value.trim()].filter(Boolean).join(" — "):"";
+  L.push(`🚨 AVISO À CHEFIA E EQUIPE: ${mode==="Policial"?"POLICIAL FERIDO":"CIDADÃO FERIDO"}`);
+  if(vn) L.push(`👮 Policial: ${vn}`);
+  L.push(`🏥 ${ch?"Chegamos ao":"Destino:"} ${h?h.nome:"a definir"}`);
+  if(h&&h.end) L.push(`📍 ${h.end}`);
+  if(ch) L.push(`🕒 Chegada às ${hhmm(new Date(t.arr))}`); else if(e!=null) L.push(`⏱️ Chegada estimada: ~${e} min (às ${hhmm(new Date(Date.now()+e*60000))})`);
+  L.push(`🚓 Equipe: ${cfg.prefixo||"[prefixo]"}${cfg.nome?` | Enviado por: ${cfg.nome}`:""}`);
+  return L.join("\n")}
+function smsUrl(l,txt){const n=l.map(c=>"+"+intlNum(c.tel)).join(","), b=encodeURIComponent(txt), ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  return ios?`sms:/open?addresses=${n}&body=${b}`:`sms:${n}?body=${b}`}
+function openAviso(){
+  const l=avisoList(); if(!l.length){toast("Cadastre a chefia e a equipe primeiro");goAvisoCfg();return}
+  const s=getAvisos(), txt=buildAviso(), sent=k=>s[k]?` ✅ ${hhmm(new Date(s[k]))}`:"";
+  $("sosCard").className="card";
+  $("sosCard").innerHTML=`<div class="hname">👥 Avisar chefia e equipe</div><pre class="avmsg">${esc(txt)}</pre>
+    <div class="sosGrid">
+      <a class="btn blue wide" href="${esc(smsUrl(l,txt))}" onclick="sentAviso(['sms'],'aviso-sms')">✉️ SMS para todos (${l.length})${sent("sms")}</a>
+      <a class="btn green wide" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener" onclick="sentAviso(['grupo'],'aviso-grupo')">💬 WhatsApp: escolher grupo${sent("grupo")}</a>
+    </div>
+    <p class="muted" style="margin:10px 0 4px">Ou um a um:</p>
+    ${l.map(c=>{const n=intlNum(c.tel);return `<div class="member"><span><b>${esc(c.nome)}</b><br><small class="muted">${c.ch?"Chefia":"Equipe"}${sent(n)}</small></span><span class="avb"><a class="btn green" aria-label="WhatsApp para ${esc(c.nome)}" href="https://wa.me/${n}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener" onclick="sentAviso(['${n}'],'aviso-whatsapp')">💬</a><a class="btn" aria-label="Ligar para ${esc(c.nome)}" href="tel:+${n}" onclick="log('aviso-ligar')">📞</a></span></div>`}).join("")}
+    <button class="btn" style="width:100%;margin-top:10px" onclick="closeSos()">Fechar</button>`;
+  $("sosBox").scrollTop=0;$("sosBox").style.display="flex"}
+/* ✅ = o app abriu a mensagem; o envio em si é confirmado pelo usuário no WhatsApp/SMS */
+function sentAviso(k,a){markAviso(k);log(a);setTimeout(()=>{if($("sosBox").style.display!=="flex")return;const y=$("sosBox").scrollTop;openAviso();$("sosBox").scrollTop=y},400)}
 
 function buildMsg(){
   const L=[],j=a=>(a||[]).join(", ");
@@ -990,11 +1058,10 @@ function loadDraft(){
   return Object.values(A).some(v=>v&&v.length)||!!tqDate||!!d.obs;
 }
 function sendWA(who){
-  const n=who==="cepolc"?digits(cfg.cepWa):digits(selected&&selected.whatsapp);
-  const url=(n?`https://wa.me/${n}`:`https://wa.me/`)+`?text=${encodeURIComponent(buildMsg())}`;
-  if(!n) toast(who==="cepolc"?"WhatsApp da CEPOLC não cadastrado — escolha o contato":"Hospital sem WhatsApp — escolha o contato");
+  const n=digits(cfg.cepWa), url=(n?`https://wa.me/${n}`:`https://wa.me/`)+`?text=${encodeURIComponent(buildMsg())}`;
+  if(!n) toast("WhatsApp da CEPOLC não cadastrado — escolha o contato");
   log("whatsapp-"+who);window.open(url,"_blank");
-  if(who==="cepolc"){tripStart(!!quickAt);afterCepSend()}
+  tripStart(!!quickAt);afterCepSend();
 }
 function sendMail(){
   const to=[cfg.cepMail,selected&&selected.email].filter(Boolean).join(",");
@@ -1004,7 +1071,7 @@ function sendMail(){
 async function copyMsg(){try{await navigator.clipboard.writeText(buildMsg());toast("Copiado")}catch{toast("Não foi possível copiar")}}
 async function shareMsg(){if(navigator.share){try{await navigator.share({text:buildMsg()});log("share")}catch{}}else copyMsg()}
 function clearAnam(keepDest){A={};quickAt=0;tqDate=null;tqLvl=0;if(!keepDest){selected=null;$("destBanner").textContent="Nenhum destino selecionado — escolha na aba Hospitais (ou envie mesmo assim).";renderHosp()}store.removeItem("rs_draft");$("vitNome").value="";$("vitMat").value="";$("obs").value="";$("alerg").value="";$("tqBox").style.display="none";if(typeof tqCheck==="function")tqCheck();buildChips();render()}
-function resetAnam(){if(!confirm("Limpar os dados e começar outra vítima?"))return;clearAnam(false)}
+function resetAnam(){if(!confirm("Limpar os dados e começar outra vítima?"))return;clearAviso();clearAnam(false)}
 /* Depois de enviar à CEPOLC, a ficha é limpa. Uma cópia fica 30 min só para "Recuperar", caso o envio não tenha saído. */
 function afterCepSend(){const d=LS("draft");if(d)SS("lastsent",Object.assign(d,{t:Date.now()}));clearAnam(true);showRecover();toast("Ficha enviada — formulário limpo")}
 function lastFicha(){return ["lastsent","unsent"].map(LS).filter(d=>d&&Date.now()-d.t<30*60e3).sort((a,b)=>b.t-a.t)[0]}
@@ -1051,7 +1118,7 @@ async function unlock(){const ok=(await hashPin($("pinIn").value.trim()))===LS("
 function renderLog(){const l=LS("log")||[];$("logList").textContent=l.length?l.slice(-50).reverse().map(x=>`${new Date(x.t).toLocaleString("pt-BR")}  ${x.acao}${x.dest?"  → "+x.dest:""}  (${x.modo})`).join("\n"):"Nenhum registro."}
 async function copyLog(){try{await navigator.clipboard.writeText(JSON.stringify(LS("log")||[],null,1));toast("Registro copiado")}catch{toast("Não foi possível copiar")}}
 function clearLog(){if(!confirm("Apagar o registro de uso?"))return;store.removeItem("rs_log");renderLog()}
-function wipe(){if(!confirm("Apagar configurações, perfil, base e registros deste aparelho?"))return;["db","dbver","cfg","log","draft","hstatus","pin","lastsent","unsent","trip"].forEach(k=>store.removeItem("rs_"+k));location.reload()}
+function wipe(){if(!confirm("Apagar configurações, perfil, base e registros deste aparelho?"))return;["db","dbver","cfg","log","draft","hstatus","pin","lastsent","unsent","trip","avisos"].forEach(k=>store.removeItem("rs_"+k));location.reload()}
 
 /* ---------- Cadastro do telefone da CEPOLC ---------- */
 function intlNum(s){let d=digits(s).replace(/^0+/,"");if(!d)return "";if(d.length<=9)d="31"+d;if(d.length<=11)d="55"+d;return d}
@@ -1065,6 +1132,7 @@ function skipCepSetup(){window._cepskip=1;try{sessionStorage.setItem("rs_cepskip
 (function(){const d=LS("draft");if(d&&(Object.values(d.A||{}).some(v=>v&&v.length)||d.tq||d.obs||d.nome))SS("unsent",d);store.removeItem("rs_draft")})();
 renderSpecFilter();buildChips();loadCfg();renderWho();renderHosp();render();locate();showCepSetup();
 showRecover();
+if("contacts" in navigator&&"ContactsManager" in window) document.querySelectorAll(".agenda").forEach(b=>b.style.display="flex");
 setInterval(()=>{render();gpsUI();if(document.querySelector("#tabCfg.on")&&pinOn()&&Date.now()>unlockedUntil)goTab("tabHosp")},30000);
 window.addEventListener("online",()=>routeEta(true));
 /* Modo offline: registra o service worker (só funciona em https) */
