@@ -1,4 +1,4 @@
-/* Hospitais de Contagem e Betim, retirados do app em 2026-12-13 a pedido. Para reativar, inclua estes itens em SAMPLE_DB no index.html. */
+/* OBSOLETO desde 27/12/2026: Contagem e Betim voltaram para SAMPLE_DB no index.html, com dados revisados. Este arquivo guarda só a versão antiga; não usar. */
 [
   /* ----- Contagem ----- */
   {id:"hmcontagem",nome:"Hospital Municipal de Contagem (Contagem)",end:"Av. João César de Oliveira, 4495 — Eldorado, Contagem",

@@ -18,28 +18,26 @@ por WhatsApp/e-mail.
 - Situação do hospital (Lotado / Porta fechada) marcada no aparelho, expira em 6 h; o SOS ignora "porta fechada"
 - PIN para a tela Config e registro de uso (só metadados)
 
-## Base de hospitais — Belo Horizonte/MG
+## Base de hospitais — Belo Horizonte, Contagem e Betim
 
-Montada com fontes públicas. **Não usar em ocorrência real antes de confirmar cada item marcado
-"a confirmar" no app** (telefone da regulação/sala vermelha, especialidades de plantão, operação noturna
-e peso máximo dos helipontos).
+29 hospitais (22 de BH, 4 de Contagem e 3 de Betim), a partir de uma lista recebida em 27/12/2026 e conferida
+com fontes públicas. **Não usar em ocorrência real antes de confirmar os itens marcados "a confirmar" no app.**
+
+Regras:
+- O **SOS** só indica hospitais com `Trauma/Politrauma`: João XXIII, Risoleta Neves, Odilon Behrens,
+  Municipal de Contagem e Regional de Betim. Os demais aparecem na lista, com o tipo de acesso
+  (SUS, regulado, convênio, IPSM, Unimed).
+- Onde a lista e a fonte oficial divergem, vale a fonte oficial; o número recebido fica em "a confirmar".
+- Ao mudar a base, altere `DB_VER` no `index.html`; sem isso os aparelhos continuam com a base antiga.
 
 Fontes:
-- Endereços e telefones: Prefeitura de Belo Horizonte — "Rede hospitalar" (atualizada em 2020):
-  https://prefeitura.pbh.gov.br/saude/informacoes/atencao-a-saude/rede-hospitalar
-- Odilon Behrens: https://prefeitura.pbh.gov.br/hospital-municipal-odilon-behrens/perguntas-frequentes
-- Risoleta (telefone geral 2025): https://www.hrtn.fundep.ufmg.br/
-- Heliponto João XXIII (SIRK): https://ourairports.com/airports/SIRK/ e https://aisweb.decea.gov.br/?i=aerodromos&codigo=SIRK
-- Heliponto Mater Dei (SSQH): AISWEB/DECEA https://aisweb.decea.mil.br/?i=aerodromos&codigo=SSQH (consultado em 13/12/2026)
-- Coordenadas: OpenStreetMap (Nominatim)
-- Hospital da Polícia Militar: endereço em https://angels-initiative.com/content/hospital-da-policia-militar-de-minas-gerais ;
-  telefone de diretório não oficial (https://www.myhospitalnow.com) — confirmar com a PMMG/IPSM
-
-## Contagem e Betim (fora do app por enquanto — dados em hospitais-contagem-betim.js)
-
-- Hospital Municipal de Contagem: endereço/telefone de diretório (https://www.solutudo.com.br) e Agência Minas — confirmar
-- Hospital Público Regional de Betim: endereço e telefone de https://www.myhospitalnow.com — confirmar;
-  heliponto SSGK/MG0447: https://ourairports.com/airports/BR-1679/
-- Mater Dei Betim-Contagem — heliponto SWUG/MG0295: https://ourairports.com/airports/SWUG/
-- Unimed Betim — heliponto SJHY/MG0296: https://ourairports.com/airports/BR-0637/
-- Hospital São José e Hospital Santa Rita (Contagem): localização pelo OpenStreetMap; telefone e pronto-socorro não confirmados
+- Coordenadas: OpenStreetMap. A do Hospital Santa Helena é a da rua, não a do prédio.
+- Helipontos: AISWEB/DECEA, consultado em 27/12/2026 (SDHM, SSQH, SDYM, SSAA, SSGK, SWUG, SJHY).
+  Coordenadas dos pontos de pouso: OurAirports.
+- Heliponto do João XXIII (antigo SIRK/MG0233): excluído do cadastro pela Portaria ANAC 9.414/SIA, de 04/10/2022:
+  https://www.anac.gov.br/assuntos/legislacao/legislacao-1/portarias/2022/portaria-9414
+- Heliponto do Risoleta Neves: sem código de registro; consta como fechado no OurAirports.
+- Telefones conferidos: https://portalbelohorizonte.com.br/informacoes-uteis/pronto-socorro-hospitais ,
+  https://prefeitura.pbh.gov.br/saude/informacoes/atencao-a-saude/rede-hospitalar , https://wp.hmdcc.com.br/ ,
+  https://portal.contagem.mg.gov.br/ , https://www.mg.gov.br/ e sites dos hospitais.
+- Telefones sem confirmação em fonte oficial: marcados em "a confirmar" em cada hospital.

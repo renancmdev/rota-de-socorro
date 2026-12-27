@@ -23,7 +23,7 @@
   h1{font-size:18px;margin:0;letter-spacing:.3px}
   h1 span{color:var(--red)}
   .mode{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-  .mode button{border:0;background:none;color:var(--muted);font-weight:700;padding:10px 12px;font-size:14px}
+  .mode button{border:0;background:none;color:var(--muted);font-weight:700;padding:10px 9px;font-size:13px}
   .mode button.on{background:var(--red2);color:#fff}
   .gps{margin-top:8px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px}
   .gps button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:600}
@@ -43,6 +43,7 @@
   .dist small{color:var(--muted)}
   .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
   .tag{font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px 7px;color:var(--muted)}
+  .tag.acc{color:#fff;font-weight:700}
   .tag.heli{background:#10324a;border-color:var(--blue);color:#cfe9ff}
   .tag.heli.off{background:#3a2a0a;border-color:var(--amber);color:#ffe2a6}
   .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
@@ -155,7 +156,7 @@
       <button class="chip sm" id="fHeli" onclick="toggleHeliFilter()">🚁 Só com heliponto</button>
     </div>
     <div id="hospList"></div>
-    <p class="muted">⚠️ Base de Belo Horizonte montada com fontes públicas (Prefeitura de BH, OpenStreetMap, OurAirports). Itens marcados “a confirmar” precisam ser checados com cada hospital antes do uso real.</p>
+    <p class="muted">⚠️ Base de Belo Horizonte, Contagem e Betim montada com lista fornecida e fontes públicas (prefeituras, OpenStreetMap, AISWEB). O SOS usa só os hospitais com “Trauma/Politrauma”. Itens marcados “a confirmar” precisam ser checados com cada hospital antes do uso real.</p>
   </section>
 
   <!-- ANAMNESE -->
@@ -366,64 +367,192 @@
 </nav>
 
 <script>
-/* ---------- Base inicial: Belo Horizonte/MG ----------
-   Endereços e telefones: Prefeitura de BH (página "Rede hospitalar", atualizada em 2020) e fontes oficiais citadas no README.
-   Coordenadas: OpenStreetMap; helipontos: OurAirports (SIRK, SSQH).
+/* ---------- Base inicial: Belo Horizonte, Contagem e Betim ----------
+   Lista fornecida pelo usuário em 27/12/2026 e conferida: coordenadas no OpenStreetMap, helipontos no AISWEB/DECEA
+   (23/12/2026) e telefones em sites oficiais quando disponíveis. Onde havia divergência vale a fonte oficial.
+   Só hospitais com "Trauma/Politrauma" entram no SOS.
    Campo "verificar" = o que ainda precisa ser confirmado com a unidade antes de uso real. */
 const SAMPLE_DB = [
+  /* ----- Belo Horizonte: rede pública e filantrópica ----- */
   {id:"jxxiii",nome:"Hospital João XXIII (FHEMIG) — Pronto-Socorro",end:"Av. Prof. Alfredo Balena, 400 — Santa Efigênia",
-   lat:-19.92568,lng:-43.93093,tel:"3132399228",whatsapp:"",
-   especialidades:["Trauma/Politrauma","Neurocirurgia","Vascular","Queimados","Ortopedia"],
-   heliponto:{possui:true,status:"A confirmar",lat:-19.925768,lng:-43.931354,codigo:"SIRK / MG0233",elevacao:"859 m",noturno:null,pesoMaxKg:null,obs:"Usado por SAMU, Bombeiros e Polícia Civil (Agência Minas). Código SIRK não encontrado no AISWEB em 13/12/2026 — confirmar cadastro atual"},
-   verificar:"telefone da Sala Vermelha/regulação; cadastro atual do heliponto, operação noturna e peso máx."},
-  {id:"risoleta",nome:"Hospital Risoleta Tolentino Neves",end:"Rua das Gabirobas, 01 — Vila Clóris (Venda Nova)",
-   lat:-19.81750,lng:-43.94844,tel:"3134593200",whatsapp:"",
-   especialidades:["Trauma/Politrauma","Ortopedia","Clínica"],
+   lat:-19.92568,lng:-43.93093,tel:"3132399200",whatsapp:"",acesso:"SUS 24h",
+   especialidades:["Trauma/Politrauma", "Neurocirurgia", "Vascular", "Queimados", "Ortopedia", "Cirurgia geral", "Clínica"],
+   atende:"Politrauma, grandes queimados, toxicologia, cirurgia do trauma, neurocirurgia, cirurgia vascular, clínica médica e urgências cirúrgicas",
+   heliponto:{possui:true,status:"Excluído da ANAC",lat:-19.925768,lng:-43.931354,codigo:"antigo SIRK / MG0233",elevacao:"859 m",noturno:null,pesoMaxKg:null,obs:"Excluído do cadastro da ANAC (Portaria 9.414/SIA, 04/10/2022) e ausente do AISWEB. Só usar após confirmar o protocolo com os órgãos operacionais (BOA/CBMMG)"},
+   verificar:"número direto da Sala de Emergência/NIR (informado: 31 3239-9224); protocolo atual de pouso"},
+  {id:"risoleta",nome:"Hospital Risoleta Tolentino Neves",end:"Rua das Gabirobas, 1 — Vila Clóris (Venda Nova)",
+   lat:-19.81750,lng:-43.94844,tel:"3134593200",whatsapp:"",acesso:"SUS 24h",
+   especialidades:["Trauma/Politrauma", "Neurocirurgia", "Ortopedia", "Obstetrícia", "Clínica"],
+   atende:"Cirurgia do trauma, ortopedia, neurocirurgia, clínica médica, CTI e maternidade",
+   heliponto:{possui:true,status:"A confirmar",lat:-19.818421,lng:-43.947567,codigo:"",elevacao:"799 m",noturno:null,pesoMaxKg:null,obs:"Área de pouso ao lado do hospital, sem código de registro; consta como FECHADA no OurAirports. Confirmar antes de qualquer pouso"},
+   verificar:"segundo telefone (informado: 31 3459-3222); neurocirurgia de plantão; situação do heliponto"},
+  {id:"odilon",nome:"Hospital Metropolitano Odilon Behrens (HOB)",end:"Rua Formiga, 50 — São Cristóvão",
+   lat:-19.90427,lng:-43.94678,tel:"3132776198",whatsapp:"",acesso:"SUS 24h",
+   especialidades:["Trauma/Politrauma", "Ortopedia", "Neurocirurgia", "Vascular", "Pediatria", "Cirurgia geral", "Obstetrícia", "Clínica"],
+   atende:"Pronto-socorro clínico e cirúrgico, ortopedia e traumatologia, neurologia, AVC, cirurgia vascular, geriatria, CTI e materno-infantil",
    heliponto:{possui:false},
-   verificar:"telefone direto do pronto-socorro; especialidades cirúrgicas de plantão"},
-  {id:"odilon",nome:"Hospital Metropolitano Odilon Behrens",end:"Rua Formiga, 50 — São Cristóvão",
-   lat:-19.90427,lng:-43.94678,tel:"3132776198",whatsapp:"",
-   especialidades:["Trauma/Politrauma","Ortopedia","Neurocirurgia","Vascular","Pediatria","Clínica"],
+   verificar:"neurocirurgia de plantão; outros telefones informados (31 3277-6191 e 3277-6190) não constam no site da Prefeitura"},
+  {id:"celio",nome:"Hospital Metropolitano Dr. Célio de Castro (Barreiro)",end:"Rua Dona Luiza, 311 — Milionários (Barreiro)",
+   lat:-19.98557,lng:-44.00660,tel:"3134724000",whatsapp:"",acesso:"SUS, com regulação",
+   especialidades:["Cirurgia geral", "Clínica"],
+   atende:"Clínica médica, cirurgias, CTI e exames, com acesso regulado (SUS/SAMU). Não é porta aberta; não atende pediatria nem maternidade",
+   heliponto:{possui:true,status:"Registrado (privado)",lat:-19.985514,lng:-44.006521,codigo:"SDHM / MG0303",elevacao:"1.023 m",noturno:true,pesoMaxKg:3000,dim:"19,5 × 19,5 m, concreto",tel:"3134724888",noturnoTxt:"sob solicitação, 30 min antes",obs:"AISWEB (23/12/2026): uso privado, VFR. "},
+   verificar:"se aceita entrada direta de policial ferido; outro telefone informado (31 3247-1000) difere do site do hospital"},
+  {id:"hc",nome:"Hospital das Clínicas da UFMG (EBSERH)",end:"Av. Prof. Alfredo Balena, 110 — Santa Efigênia",
+   lat:-19.92404,lng:-43.92812,tel:"3133079300",whatsapp:"",acesso:"SUS 24h",
+   especialidades:["Cardiologia", "Pediatria", "Cirurgia geral", "Obstetrícia", "Clínica"],
+   atende:"Transplantes, cardiologia, oncologia, maternidade de alto risco, pediatria, clínica médica, cirurgias de alta complexidade e pronto-socorro 24h",
    heliponto:{possui:false},
-   verificar:"telefone direto do pronto-socorro"},
-  {id:"celio",nome:"Hospital Metropolitano Dr. Célio de Castro",end:"Rua Dona Luiza, 311 — Milionários (Barreiro)",
-   lat:-19.98557,lng:-44.00660,tel:"3134724141",whatsapp:"",
-   especialidades:["Clínica"],
+   verificar:"telefone (não achado em fonte oficial; outro informado: 31 3307-9350); se recebe trauma"},
+  {id:"santacasa",nome:"Santa Casa BH",end:"Av. Francisco Sales, 1111 — Santa Efigênia",
+   lat:-19.92474,lng:-43.92560,tel:"3132388100",whatsapp:"",acesso:"SUS, com regulação",
+   especialidades:["Cardiologia", "Ortopedia", "Obstetrícia"],
+   atende:"Oncologia, cardiologia, transplantes, ortopedia, nefrologia, maternidade de alto risco e CTI. Atendimento majoritariamente regulado",
    heliponto:{possui:false},
-   verificar:"se recebe trauma; possui unidade de AVC"},
-  {id:"hc",nome:"Hospital das Clínicas da UFMG",end:"Av. Prof. Alfredo Balena, 110 — Santa Efigênia",
-   lat:-19.92404,lng:-43.92812,tel:"3134099377",whatsapp:"",
-   especialidades:["Clínica"],
-   heliponto:{possui:false},
-   verificar:"telefone do pronto-atendimento; especialidades de urgência"},
+   verificar:"telefone (o site divulga o SAC 31 3169-3600); entrada de urgência"},
   {id:"hijp",nome:"Hospital Infantil João Paulo II (FHEMIG)",end:"Al. Ezequiel Dias, 345 — Santa Efigênia",
-   lat:-19.92486,lng:-43.93164,tel:"3132399000",whatsapp:"",
-   especialidades:["Pediatria","Clínica"],
+   lat:-19.92486,lng:-43.93164,tel:"3132399000",whatsapp:"",acesso:"SUS 24h — só crianças",
+   especialidades:["Pediatria"],
+   atende:"Pronto-socorro pediátrico 24h, infectologia infantil, pneumologia pediátrica, doenças raras e CTI pediátrico",
    heliponto:{possui:false},
    verificar:"trauma pediátrico grave costuma ir ao João XXIII — confirmar fluxo"},
-  {id:"felicio",nome:"Hospital Felício Rocho",end:"Av. do Contorno, 9530 — Barro Preto",
-   lat:-19.92312,lng:-43.95694,tel:"3135147270",whatsapp:"",
-   especialidades:["Clínica"],
+  {id:"jk",nome:"Hospital Júlia Kubitschek (FHEMIG)",end:"Rua Dr. Cristiano Rezende, 2745 — Barreiro",
+   lat:-19.99107,lng:-43.99744,tel:"3133897803",whatsapp:"",acesso:"SUS 24h",
+   especialidades:["Cirurgia geral", "Obstetrícia", "Clínica"],
+   atende:"Urgência clínica e cirúrgica, pneumologia, cirurgia torácica, maternidade de alto risco e clínica médica",
    heliponto:{possui:false},
-   verificar:"rede privada/convênios; telefone do pronto-atendimento"},
-  {id:"evangelico",nome:"Hospital Evangélico",end:"Rua Dr. Alípio Goulart, 25 — Serra",
-   lat:-19.93870,lng:-43.91257,tel:"3121388716",whatsapp:"",
-   especialidades:["Clínica"],
+   verificar:"se recebe trauma; PABX informado (31 3389-7800)"},
+  {id:"hem",nome:"Hospital Eduardo de Menezes (FHEMIG)",end:"Rua Dr. Cristiano Rezende, 2213 — Bonsucesso",
+   lat:-19.98711,lng:-43.98655,tel:"3133285000",whatsapp:"",acesso:"SUS — doenças infecciosas",
+   especialidades:[],
+   atende:"Infectologia, doenças tropicais, dermatologia sanitária e CTI para quadros infecciosos. Não é referência para trauma",
    heliponto:{possui:false},
-   verificar:"telefone do pronto-atendimento"},
+   verificar:"telefone; regra de entrada"},
   {id:"hpm",nome:"Hospital da Polícia Militar (HPM/PMMG)",end:"Av. do Contorno, 2787 — Santa Efigênia",
-   lat:-19.92088,lng:-43.92192,tel:"3130715200",whatsapp:"",
-   especialidades:["Clínica"],
+   lat:-19.92088,lng:-43.92192,tel:"3130715200",whatsapp:"",acesso:"Beneficiários IPSM",
+   especialidades:["Ortopedia", "Cardiologia", "Cirurgia geral", "Clínica"],
+   atende:"Clínica médica, cirurgia geral, ortopedia, cardiologia, CTI e apoio diagnóstico; pronto-atendimento 24h",
    heliponto:{possui:false},
-   verificar:"telefone (fonte não oficial); se tem pronto-socorro para trauma; atende policiais militares e dependentes (IPSM) — confirmar acolhimento de policial civil/cidadão"},
-  {id:"materdei",nome:"Hospital Mater Dei Santo Agostinho",end:"Santo Agostinho (Av. do Contorno / R. Gonçalves Dias)",
-   lat:-19.92783,lng:-43.94999,tel:"",whatsapp:"",
+   verificar:"telefone (outro informado: 31 3071-5201); se recebe trauma; acolhimento de policial civil e de cidadão"},
+  /* ----- Belo Horizonte: rede privada e mista ----- */
+  {id:"materdei",nome:"Hospital Mater Dei Santo Agostinho",end:"Rua Gonçalves Dias, 2700 — Santo Agostinho",
+   lat:-19.92783,lng:-43.94999,tel:"3133399000",whatsapp:"",acesso:"Convênio/particular",
+   especialidades:["Cardiologia", "Ortopedia", "Cirurgia geral", "Obstetrícia", "Clínica"],
+   atende:"Pronto-socorro adulto 24h, referência para gestantes na rede, cardiologia, cirurgia geral, ortopedia e traumatologia, urologia, otorrino e geriatria",
+   heliponto:{possui:true,status:"Registrado (privado)",lat:-19.927778,lng:-43.949722,codigo:"SSQH / MG0271",elevacao:"932 m",noturno:true,pesoMaxKg:5000,dim:"21 × 21 m, concreto",tel:"3133399180",noturnoTxt:"sob solicitação, 30 min antes",obs:"AISWEB (23/12/2026): uso privado, VFR. Operação sujeita a autorização do APP Belo Horizonte"},
+   verificar:"autorização de pouso para aeronave policial; no telefone, escolher a opção Pronto-Socorro"},
+  {id:"mdcontorno",nome:"Hospital Mater Dei Contorno",end:"Av. do Contorno, 9000 — Barro Preto",
+   lat:-19.92696,lng:-43.95767,tel:"3133399000",whatsapp:"",acesso:"Convênio/particular",
+   especialidades:["Vascular", "Pediatria", "Ortopedia", "Cardiologia", "Cirurgia geral", "Clínica"],
+   atende:"Pronto-socorro adulto e pediátrico 24h, cardiologia, cirurgia geral e vascular, ortopedia e traumatologia, cirurgia de mão, bucomaxilofacial, oncologia. Gestantes: unidade Santo Agostinho",
+   heliponto:{possui:true,status:"Registrado (privado)",lat:-19.927064,lng:-43.957726,codigo:"SDYM / MG0222",elevacao:"945 m",noturno:true,pesoMaxKg:6000,dim:"24 × 24 m, concreto",tel:"3134017788",noturnoTxt:"sob solicitação, 30 min antes",obs:"AISWEB (23/12/2026): uso privado, VFR. "},
+   verificar:"autorização de pouso para aeronave policial; no telefone, informar unidade Contorno"},
+  {id:"unimedcontorno",nome:"Hospital Unimed Contorno",end:"Av. do Contorno, 3097 — Santa Efigênia",
+   lat:-19.92195,lng:-43.91978,tel:"3133305000",whatsapp:"",acesso:"Só beneficiários Unimed",
+   especialidades:["Ortopedia", "Cardiologia", "Cirurgia geral", "Clínica"],
+   atende:"Pronto-socorro 24h, cardiologia, hemodinâmica, cirurgia geral, ortopedia, neurologia e CTI",
+   heliponto:{possui:true,status:"Registrado (privado)",lat:-19.921843,lng:-43.919601,codigo:"SSAA / MG0267",elevacao:"875 m",noturno:true,pesoMaxKg:4000,dim:"19,5 × 19,5 m, concreto",tel:"3132296647",noturnoTxt:"sob solicitação prévia",obs:"AISWEB (23/12/2026): uso privado, VFR. Operação sujeita a autorização do APP Belo Horizonte"},
+   verificar:"telefone (outro informado: 31 3229-6000); autorização de pouso para aeronave policial"},
+  {id:"felicio",nome:"Hospital Felício Rocho",end:"Av. do Contorno, 9530 — Barro Preto",
+   lat:-19.92312,lng:-43.95694,tel:"3135147000",whatsapp:"",acesso:"Convênio/particular/SUS",
+   especialidades:["Ortopedia", "Cardiologia", "Clínica"],
+   atende:"Pronto-atendimento adulto 24h, ortopedia e traumatologia, oncologia, cardiologia, transplantes, CTI, cabeça e pescoço e nefrologia",
+   heliponto:{possui:false},
+   verificar:"se o pronto-atendimento recebe trauma e SUS"},
+  {id:"madreteresa",nome:"Hospital Madre Teresa",end:"Av. Raja Gabaglia, 1002 — Gutierrez",
+   lat:-19.94428,lng:-43.95762,tel:"3133398000",whatsapp:"",acesso:"Convênio/particular",
+   especialidades:["Ortopedia", "Cardiologia", "Cirurgia geral", "Clínica"],
+   atende:"Pronto-socorro 24h a partir de 12 anos, clínica médica, cirurgia geral, ortopedia, neurologia, cardiologia e oncologia",
+   heliponto:{possui:false},
+   verificar:"se recebe trauma"},
+  {id:"lifecenter",nome:"Hospital Lifecenter",end:"Av. do Contorno, 4747 — Funcionários",
+   lat:-19.93536,lng:-43.92475,tel:"3132804000",whatsapp:"",acesso:"Convênio/particular",
+   especialidades:["Ortopedia", "Cardiologia", "Cirurgia geral", "Clínica"],
+   atende:"Pronto-socorro 24h, clínica médica, cirurgia geral, ortopedia, cardiologia e CTI",
+   heliponto:{possui:false},
+   verificar:"se recebe trauma"},
+  {id:"luxemburgo",nome:"Hospital Luxemburgo (Instituto Mário Penna)",end:"Rua Gentios, 1350 — Luxemburgo",
+   lat:-19.95062,lng:-43.95901,tel:"3132999000",whatsapp:"",acesso:"Oncologia — SUS/convênio",
    especialidades:["Clínica"],
-   heliponto:{possui:true,status:"Registrado (privado)",lat:-19.927778,lng:-43.949722,codigo:"SSQH / MG0271",elevacao:"932 m",noturno:true,pesoMaxKg:5000,dim:"21 × 21 m, concreto",tel:"3133399180",noturnoTxt:"sob solicitação, 30 min antes",
-     obs:"AISWEB: uso privado, VFR. Balizamento noturno sob solicitação com 30 min de antecedência pelo telefone abaixo. Operação sujeita a autorização do APP Belo Horizonte"},
-   verificar:"rede privada; telefone do hospital; autorização de pouso para aeronave policial; especialidades"}
+   atende:"Oncologia clínica e cirúrgica, quimioterapia, radioterapia, clínica médica e CTI. Não é referência para trauma",
+   heliponto:{possui:false},
+   verificar:"telefone; se tem pronto-socorro aberto"},
+  {id:"veracruz",nome:"Hospital Vera Cruz",end:"Av. Barbacena, 653 — Barro Preto",
+   lat:-19.92390,lng:-43.95276,tel:"3132901000",whatsapp:"",acesso:"Convênio/particular",
+   especialidades:["Ortopedia", "Cardiologia", "Cirurgia geral", "Clínica"],
+   atende:"Pronto-socorro 24h, clínica médica, cirurgia geral, ortopedia, cardiologia e CTI",
+   heliponto:{possui:false},
+   verificar:"telefone; se recebe trauma"},
+  {id:"hbh",nome:"Hospital Belo Horizonte",end:"Av. Pres. Antônio Carlos, 1694 — Cachoeirinha",
+   lat:-19.89655,lng:-43.94729,tel:"3134497000",whatsapp:"",acesso:"Convênio/particular",
+   especialidades:["Ortopedia", "Cirurgia geral", "Clínica"],
+   atende:"Clínica médica, cirurgia geral, cirurgia do trauma, ortopedia, cirurgia plástica e oncologia cirúrgica",
+   heliponto:{possui:false},
+   verificar:"se o trauma 24h está ativo: o pronto-socorro ficou suspenso e reabriu em 2026 para convênio e particular. Por isso ainda não entra no SOS"},
+  {id:"semper",nome:"Hospital Semper",end:"Al. Ezequiel Dias, 389 — Centro",
+   lat:-19.92500,lng:-43.92970,tel:"3132483000",whatsapp:"",acesso:"Convênio/particular",
+   especialidades:["Ortopedia", "Cirurgia geral", "Obstetrícia", "Clínica"],
+   atende:"Pronto-socorro 24h, clínica médica, cirurgia geral, ortopedia e obstetrícia",
+   heliponto:{possui:false},
+   verificar:"se recebe trauma"},
+  {id:"saolucas",nome:"São Lucas Hospital (Grupo Santa Casa BH)",end:"Av. Francisco Sales, 1186 — Santa Efigênia",
+   lat:-19.92559,lng:-43.92609,tel:"3132388568",whatsapp:"",acesso:"Convênio/particular",
+   especialidades:["Cirurgia geral", "Clínica"],
+   atende:"Urgência 24h, clínica médica, cirurgias e CTI",
+   heliponto:{possui:false},
+   verificar:"se recebe trauma; PABX informado (31 3238-8800)"},
+  {id:"evangelico",nome:"Hospital Evangélico",end:"Rua Dr. Alípio Goulart, 25 — Serra",
+   lat:-19.93870,lng:-43.91257,tel:"3121388716",whatsapp:"",acesso:"A confirmar",
+   especialidades:["Clínica"],
+   atende:"",
+   heliponto:{possui:false},
+   verificar:"telefone do pronto-atendimento; tipo de acesso"},
+  /* ----- Contagem ----- */
+  {id:"hmcontagem",nome:"Hospital Municipal de Contagem (HMC)",end:"Av. João César de Oliveira, 4495 — Eldorado, Contagem",
+   lat:-19.93670,lng:-44.06136,tel:"3133522070",whatsapp:"",acesso:"SUS 24h",
+   especialidades:["Trauma/Politrauma", "Vascular", "Cardiologia", "Pediatria", "Cirurgia geral", "Obstetrícia", "Clínica"],
+   atende:"Urgência, emergência e trauma 24h, cirurgia geral, vascular, torácica, plástica, cabeça e pescoço e pediátrica, cardiologia, urologia e clínica médica",
+   heliponto:{possui:false},
+   verificar:"ortopedia e neurocirurgia de plantão; outros telefones informados (31 3363-5000 e 3352-5100) diferem do site da Prefeitura"},
+  {id:"santaritacontagem",nome:"Hospital Santa Rita",end:"Av. Tito Fulgêncio, 1045 — Jardim Industrial, Contagem",
+   lat:-19.96606,lng:-44.01483,tel:"3133291400",whatsapp:"",acesso:"Convênio/particular",
+   especialidades:["Ortopedia", "Cirurgia geral", "Obstetrícia", "Clínica"],
+   atende:"Pronto-socorro 24h, clínica médica, cirurgia geral, ortopedia, maternidade e CTI",
+   heliponto:{possui:false},
+   verificar:"telefone; se recebe trauma"},
+  {id:"santahelena",nome:"Hospital Santa Helena",end:"Rua Casuarinas, 64 — Eldorado, Contagem",
+   lat:-19.93981,lng:-44.04429,tel:"3133522000",whatsapp:"",acesso:"Convênio/particular",
+   especialidades:["Cirurgia geral", "Clínica"],
+   atende:"Pronto-atendimento 24h, clínica médica, cirurgias e internação",
+   heliponto:{possui:false},
+   verificar:"posição no mapa (é a da rua, não a do prédio); telefone (um guia indica 31 2102-4900); se recebe trauma"},
+  {id:"saojosecontagem",nome:"Hospital Geral São José",end:"Av. Tito Fulgêncio, 967 — Jardim Industrial, Contagem",
+   lat:-19.96548,lng:-44.01508,tel:"3133331616",whatsapp:"",acesso:"A confirmar",
+   especialidades:["Cirurgia geral", "Clínica"],
+   atende:"Pronto-atendimento, clínica médica e cirurgias gerais",
+   heliponto:{possui:false},
+   verificar:"telefone; tipo de acesso; se recebe trauma"},
+  /* ----- Betim ----- */
+  {id:"hrbetim",nome:"Hospital Público Regional de Betim (HPRB)",end:"Av. Edméia Mattos Lazzarotti, 3800 — Jardim Brasília, Betim",
+   lat:-19.94852,lng:-44.19023,tel:"3135398100",whatsapp:"",acesso:"SUS 24h",
+   especialidades:["Trauma/Politrauma", "Cirurgia geral", "Clínica"],
+   atende:"Pronto-socorro 24h, cirurgia geral, cabeça e pescoço, coloproctologia, ginecologia, neurologia adulto e pediátrica, CTI, tomografia e ultrassom",
+   heliponto:{possui:true,status:"Registrado (privado)",lat:-19.947886,lng:-44.189866,codigo:"SSGK / MG0447",elevacao:"851 m",noturno:null,pesoMaxKg:4000,dim:"20 × 20 m, concreto",obs:"AISWEB (23/12/2026): uso privado, VFR. Tem luzes, mas o AISWEB não informa como acionar o balizamento noturno — confirmar"},
+   verificar:"referência em trauma e telefone (fontes não oficiais); regra de entrada; ortopedia e neurocirurgia de plantão"},
+  {id:"materdeibetim",nome:"Hospital Mater Dei Betim-Contagem",end:"Via Expressa de Betim, 15500 — Duque de Caxias, Betim",
+   lat:-19.94142,lng:-44.14802,tel:"3133399000",whatsapp:"",acesso:"Convênio/particular",
+   especialidades:["Pediatria", "Ortopedia", "Cirurgia geral", "Obstetrícia", "Clínica"],
+   atende:"Pronto-socorro adulto e pediátrico 24h, cirurgia geral, ginecologia e obstetrícia, ortopedia e traumatologia, neurologia e urologia",
+   heliponto:{possui:true,status:"Registrado (privado)",lat:-19.94072,lng:-44.147503,codigo:"SWUG / MG0295",elevacao:"909 m",noturno:null,pesoMaxKg:6000,dim:"24 × 24 m, concreto",obs:"AISWEB (23/12/2026): uso privado, VFR. Tem luzes, mas o AISWEB não informa como acionar o balizamento noturno — confirmar. A lista recebida indica operação noturna"},
+   verificar:"autorização de pouso para aeronave policial; no telefone, informar unidade Betim-Contagem"},
+  {id:"unimedbetim",nome:"Hospital Unimed Betim",end:"Av. Juiz Marco Túlio Isaac, 3400 — Betim Industrial, Betim",
+   lat:-19.95904,lng:-44.17085,tel:"3135395000",whatsapp:"",acesso:"Só beneficiários Unimed",
+   especialidades:["Pediatria", "Cirurgia geral", "Obstetrícia", "Clínica"],
+   atende:"Pronto-socorro adulto e pediátrico 24h, centro cirúrgico e obstétrico, UTI pediátrica e neonatal, hemodinâmica e centro de imagem",
+   heliponto:{possui:true,status:"Registrado (privado)",lat:-19.958694,lng:-44.170615,codigo:"SJHY / MG0296",elevacao:"847 m",noturno:null,pesoMaxKg:4000,dim:"20 × 20 m, concreto",obs:"AISWEB (23/12/2026): uso privado, VFR. Tem luzes, mas o AISWEB não informa como acionar o balizamento noturno — confirmar"},
+   verificar:"telefone (outro informado: 31 3229-6000); autorização de pouso para aeronave policial"}
 ];
-const SPECS = ["Trauma/Politrauma","Neurocirurgia","Vascular","Queimados","Pediatria","Ortopedia","Cardiologia","Clínica"];
+const SPECS = ["Trauma/Politrauma","Neurocirurgia","Vascular","Queimados","Pediatria","Ortopedia","Cardiologia","Cirurgia geral","Obstetrícia","Clínica"];
 
 /* ---------- Estado ---------- */
 /* Armazenamento resiliente: se o aparelho bloquear localStorage, o app segue funcionando em memória */
@@ -431,7 +560,7 @@ const MEM = {};
 const store = (()=>{try{const s=window.localStorage;s.setItem("rs_t","1");s.removeItem("rs_t");return s}catch(e){return {getItem:k=>MEM[k]??null,setItem:(k,v)=>MEM[k]=String(v),removeItem:k=>delete MEM[k],_mem:true}}})();
 const LS = k => {try{return JSON.parse(store.getItem("rs_"+k) || "null")}catch(e){return null}};
 const SS = (k,v) => {try{store.setItem("rs_"+k, JSON.stringify(v))}catch(e){}};
-const DB_VER="bh-2026-12e";
+const DB_VER="rmbh-2026-12f";
 let db = (LS("dbver")===DB_VER && LS("db")) || SAMPLE_DB;
 let cfg = Object.assign({nome:"",mat:"",equipe:[],prefixo:"",cepTel:"",cepWa:"",cepMail:"",vel:"",nav:"gmaps",sangue:"",alerg:"",track:false,osrm:false,airWa:""}, LS("cfg")||{});
 /* O telefone da CEPOLC não fica no código: é pedido na primeira abertura e guardado só neste aparelho */
@@ -523,9 +652,11 @@ function navUrl(h,which){
 }
 function filtered(){
   return db.filter(h=>[...specOn].every(s=>h.especialidades.includes(s)))
-           .filter(h=>!heliOnly||(h.heliponto&&h.heliponto.possui&&h.heliponto.status!=="Interditado"))
-           .sort((a,b)=>((hStatus(a)||{}).s==="Porta fechada")-((hStatus(b)||{}).s==="Porta fechada") || (pos?(road(a)-road(b)):a.nome.localeCompare(b.nome)));
+           .filter(h=>!heliOnly||(h.heliponto&&h.heliponto.possui&&!/Interditado|Excluído/.test(h.heliponto.status)))
+           .sort((a,b)=>((hStatus(a)||{}).s==="Porta fechada")-((hStatus(b)||{}).s==="Porta fechada") || (pos?(road(a)-road(b)):(isTrauma(b)-isTrauma(a))||a.nome.localeCompare(b.nome)));
 }
+function isTrauma(h){return h.especialidades.includes("Trauma/Politrauma")}
+const LIST_N=8; let listAll=false; // a lista abre curta para não encher a tela
 function hStatus(h){const x=hst[h.id]; return x && Date.now()-x.t<HST_TTL ? x : null}
 function cycleStatus(id){
   const order=[null,"Lotado","Porta fechada"], cur=(hStatus({id})||{}).s||null, nx=order[(order.indexOf(cur)+1)%3];
@@ -536,10 +667,10 @@ function renderSpecFilter(){
   $("specFilter").innerHTML=SPECS.map(s=>`<button class="chip sm ${specOn.has(s)?"on":""}" onclick="toggleSpec('${s}')">${s}</button>`).join("");
 }
 function toggleSpec(s){specOn.has(s)?specOn.delete(s):specOn.add(s);renderSpecFilter();renderHosp()}
-const heliOpenSet=new Set(); // fichas de heliponto abertas continuam abertas quando a lista é redesenhada
+const atOpenSet=new Set(), heliOpenSet=new Set(); // fichas de heliponto abertas continuam abertas quando a lista é redesenhada
 function toggleHeliFilter(){heliOnly=!heliOnly;$("fHeli").classList.toggle("on",heliOnly);renderHosp()}
 function renderHosp(){
-  const list=filtered();
+  const full=filtered(), list=listAll?full:full.filter((h,i)=>i<LIST_N||h===full.find(isTrauma)||(selected&&selected.id===h.id));
   if(!list.length){$("hospList").innerHTML=`<div class="card">Nenhum hospital atende todos os filtros. Remova algum filtro.</div>`;return}
   $("hospList").innerHTML=list.map(h=>{
     const d=road(h),e=eta(h),hp=h.heliponto||{},st=hStatus(h);
@@ -560,8 +691,9 @@ function renderHosp(){
       <div class="row"><div class="hname">${esc(h.nome)}</div>
         <div class="dist"><b>${e!=null?"~"+e+" min":"—"}</b><small>${d!=null?d.toFixed(1)+" km"+(useRoute(h)?" pelas ruas":" estimado"):"sem GPS"}</small></div></div>
       ${h.end?`<div class="muted">📍 ${esc(h.end)}</div>`:""}
-      <div class="tags">${h.especialidades.map(s=>`<span class="tag">${esc(s)}</span>`).join("")}${heliTag}${stTag}</div>
+      <div class="tags">${h.acesso?`<span class="tag acc">${esc(h.acesso)}</span>`:""}${h.especialidades.map(s=>`<span class="tag">${esc(s)}</span>`).join("")}${heliTag}${stTag}</div>
       <button class="stbtn" onclick="cycleStatus('${h.id}')">Situação: ${st?st.s:"Normal"} ▸ trocar</button>
+      ${h.atende?`<details data-at="${esc(h.id)}" ${atOpenSet.has(h.id)?"open":""} ontoggle="atOpenSet[this.open?'add':'delete'](this.dataset.at)"><summary>🩺 O que atende</summary><div class="muted" style="margin-top:6px">${esc(h.atende)}</div></details>`:""}
       ${heliDet}
       ${h.verificar?`<div class="muted" style="margin-top:6px">⚠️ A confirmar: ${esc(h.verificar)}</div>`:""}
       <div class="btns">
@@ -571,7 +703,7 @@ function renderHosp(){
         <a class="btn green" href="${tel(cfg.cepTel)}" onclick="return needCep()">📞 CEPOLC</a>
         <button class="btn amber full" onclick="pick('${h.id}');goTab('tabAnam')">📋 Selecionar destino e enviar pré-aviso</button>
       </div></div>`;
-  }).join("");
+  }).join("")+(full.length>LIST_N?`<button class="btn full" style="width:100%;margin:4px 0 12px" onclick="listAll=!listAll;renderHosp()">${listAll?"Mostrar menos":`Mostrar todos os ${full.length} hospitais`}</button>`:"");
 }
 function pick(id){selected=db.find(h=>h.id===id);renderHosp();render()}
 function needCep(){if(!digits(cfg.cepTel)){showCepSetup(true);toast("Cadastre o telefone da CEPOLC");return false}log("ligar-cepolc");return true}
@@ -593,8 +725,9 @@ function openSos(){
     <div class="sosHead"><div><small>🚨 SOS TRAUMA · ${sosIdx%L.length+1}º mais próximo</small><div class="hname">${esc(h.nome)}</div>
       <div style="color:#9aa;font-size:13px">📍 ${esc(h.end||"")}</div></div>
       <div class="sosEta">~${e} min<small>${d.toFixed(1)} km</small></div></div>
+    ${h.acesso?`<div class="sosNote" style="color:#cfe9ff">🏥 ${esc(h.acesso)}</div>`:""}
     ${st?`<div class="sosNote">⚠️ Situação: ${esc(st.s)}</div>`:""}
-    ${hp?`<div class="sosNote" style="color:#8cf">🚁 Tem heliponto</div>`:""}
+    ${hp?`<div class="sosNote" style="color:#8cf">🚁 Heliponto: ${esc(h.heliponto.status||"a confirmar")}</div>`:""}
     ${h.verificar?`<div class="sosNote" style="color:#9aa;font-weight:600">A confirmar: ${esc(h.verificar)}</div>`:""}
     ${quickAt?`<div class="qsent">✅ Alerta aberto no WhatsApp às ${hhmm(new Date(quickAt))}</div>`:""}
     <div class="sosGrid">
@@ -825,7 +958,7 @@ function buildAirMsg(){
   if(h&&hp.possui){
     const la=hp.lat??h.lat, ln=hp.lng??h.lng;
     L.push(""); L.push(`🏥 DESTINO: ${h.nome}`);
-    L.push(`Heliponto: ${hp.codigo||"—"} | ${hp.status||"—"}`);
+    L.push(`Heliponto: ${hp.codigo||"—"} | ${hp.status||"—"}`); if(/ANAC|confirmar/i.test(hp.status||"")) L.push("⚠️ POUSO NÃO CONFIRMADO neste local: a tripulação deve confirmar antes ou indicar outro ponto.");
     L.push(`${dms(la,true)} / ${dms(ln,false)}`); L.push(`(${la.toFixed(5)}, ${ln.toFixed(5)})`);
     L.push(`Elev.: ${hp.elevacao||"—"} | Peso máx.: ${hp.pesoMaxKg?hp.pesoMaxKg/1000+" t":"a confirmar"}${hp.dim?" | "+hp.dim:""}`);
     L.push(`Noturno: ${hp.noturno===true?(hp.noturnoTxt||"sim"):hp.noturno===false?"NÃO (só diurno)":"a confirmar"}${digits(hp.tel)?" | Balizamento: "+fmtTel(hp.tel):""}`);
